@@ -17,5 +17,6 @@ if (onVercel || process.env.INITIALIZE_DATABASE === '1') {
   execFileSync(process.execPath, [cli, 'db', 'push', '--schema', schema, '--skip-generate'], { stdio: 'inherit' });
   process.env.DATABASE_URL = original;
   execFileSync(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), 'scripts/initialize-catalog.ts'], { stdio: 'inherit' });
+  if (process.env.QUOTATION_IMPORT_GZIP) execFileSync(process.execPath, [resolve('scripts/import-local-quotations.cjs')], { stdio: 'inherit' });
   execFileSync(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), 'scripts/initialize-quotation-register.ts'], { stdio: 'inherit' });
 }
