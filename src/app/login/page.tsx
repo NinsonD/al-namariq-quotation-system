@@ -1,16 +1,31 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Eye, EyeOff, ArrowRight, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth/AuthContext';
-import LoginSystemSlider from '@/components/layout/LoginSystemSlider';
+import BrandLogo from '@/components/brands/BrandLogo';
 
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false), [loading, setLoading] = useState(false), [error, setError] = useState('');
+  const [localShortcut, setLocalShortcut] = useState(false);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'development' || !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) return;
+    void fetch('/api/auth/local-autofill', { cache: 'no-store' }).then(response => setLocalShortcut(response.ok)).catch(() => setLocalShortcut(false));
+  }, []);
+  async function fillLocalAccount() {
+    setLoading(true); setError('');
+    try {
+      const response = await fetch('/api/auth/local-autofill', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      if (!response.ok) throw new Error('Local sign-in details are unavailable.');
+      const credentials = await response.json();
+      setEmail(credentials.email); setPassword(credentials.password);
+    } catch { setError('Local sign-in details are unavailable.'); }
+    finally { setLoading(false); }
+  }
   async function submit(event: React.FormEvent) {
     event.preventDefault(); if (loading) return;
     setLoading(true); setError('');
@@ -24,8 +39,8 @@ export default function LoginPage() {
     <section className="login-intro" aria-label="Al Namariq quotation workspace">
       <div className="login-brand"><Image src="/logo/logo.png" alt="Al Namariq" width={96} height={64} priority/><p>AL NAMARIQ<br/>QUOTATION WORKSPACE</p></div>
       <h2>Know the system.<br/>Prepare the quotation.</h2>
-      <p className="login-description">Select a Knauf system, calculate material quantities and prepare your project quotation.</p>
-      <LoginSystemSlider/>
+      <p className="login-description">Choose KNAUF, GYPSEMNA or SKYLINE and open the right workspace for your quotation.</p>
+      <div className="login-brands" aria-label="Quotation divisions">{(['knauf', 'gypsemna', 'skyline', 'insulation'] as const).map(brand => <div key={brand}><BrandLogo brand={brand} /><span>{brand.toUpperCase()}</span></div>)}</div>
     </section>
     <section className="login-form-area" aria-labelledby="login-heading">
       <h1 id="login-heading">Sign in</h1><p className="login-form-description">Use your account to access quotations and item prices.</p>
@@ -35,6 +50,7 @@ export default function LoginPage() {
         {error&&<p role="alert" className="login-error">{error}</p>}
         <button className="login-submit" type="submit" aria-busy={loading}>{loading?<><Loader2 size={17} className="animate-spin"/>Signing in…</>:<>Sign in<ArrowRight size={17}/></>}</button>
       </fieldset></form>
+      {localShortcut && <button type="button" className="quote-button-secondary mt-4 w-full" disabled={loading} onClick={fillLocalAccount}>Fill local sign-in</button>}
       <p className="login-help">Need account access or a password reset?<br/>Contact your administrator.</p>
     </section>
   </div>;

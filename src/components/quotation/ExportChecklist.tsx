@@ -1,11 +1,11 @@
 import type { CalculatedItem, QuoteMetaData } from '@/lib/engine/types';
 
-export default function ExportChecklist({ meta, area, items, problem, dirty = false, saved = false }: {
-  meta: QuoteMetaData; area: number; items: CalculatedItem[]; problem: string; dirty?: boolean; saved?: boolean;
+export default function ExportChecklist({ meta, area, items, problem, dirty = false, saved = false, projectOptional = false }: {
+  meta: QuoteMetaData; area: number; items: CalculatedItem[]; problem: string; dirty?: boolean; saved?: boolean; projectOptional?: boolean;
 }) {
   const missing = items.filter(item => item.totalQuantity > 0 && item.unitPriceAed <= 0);
   const checks = [
-    { label: 'Customer and project details', ok: Boolean(meta.clientName.trim() && meta.projectName.trim()), target: saved ? 'saved-area' : 'project-name' },
+    { label: projectOptional ? 'Customer details' : 'Customer and project details', ok: Boolean(meta.clientName.trim() && (projectOptional || meta.projectName.trim())), target: saved ? 'saved-area' : 'project-name' },
     { label: 'Quotation reference', ok: Boolean(meta.quoteNumber.trim()), target: saved ? 'saved-area' : 'quote-reference' },
     { label: 'Valid area and technical settings', ok: Number.isFinite(area) && area > 0 && !problem, target: saved ? 'saved-area' : 'project-area' },
     { label: !items.length ? 'Add at least one material' : missing.length ? `Rates required for ${missing.length} items` : 'All material rates entered', ok: missing.length === 0 && items.length > 0, target: 'quotation-items' },

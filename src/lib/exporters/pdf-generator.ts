@@ -1,8 +1,9 @@
-import { PDFDocument, rgb, StandardFonts, PDFPage, PDFFont } from 'pdf-lib';
+import { PDFDocument, rgb, StandardFonts, PDFPage, PDFFont, PDFImage } from 'pdf-lib';
 import { CalculationResult, QuoteMetaData, KnaufSystemDefinition } from '../engine/types';
 import { AL_NAMARIQ_TERMS } from './excel-generator';
 import fs from 'fs';
 import path from 'path';
+import { quotationDetails, type DocumentField } from './document-details';
 
 // Official Al Namariq Color Palette
 const COLOR_BLUE = rgb(0 / 255, 72 / 255, 142 / 255); // #00488e
@@ -26,6 +27,16 @@ const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2; // 523.28
 function wrapText(text: string, font: PDFFont, size: number, width: number): string[] {
   const lines: string[] = []; let line = '';
   for (const word of text.split(/\s+/)) {
+    if (font.widthOfTextAtSize(word, size) > width) {
+      if (line) { lines.push(line); line = ''; }
+      let chunk = '';
+      for (const char of word) {
+        if (chunk && font.widthOfTextAtSize(chunk + char, size) > width) { lines.push(chunk); chunk = ''; }
+        chunk += char;
+      }
+      line = chunk;
+      continue;
+    }
     const candidate = line ? `${line} ${word}` : word;
     if (line && font.widthOfTextAtSize(candidate, size) > width) { lines.push(line); line = word; }
     else line = candidate;
@@ -44,10 +55,10 @@ export async function generateAlNamariqPDF(
   // Embed standard vector fonts
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  const fontOblique = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
+
 
   // Load logo
-  let logoImage: any = null;
+  let logoImage: PDFImage | null = null;
   try {
     let logoData: Buffer | Uint8Array | ArrayBuffer | undefined = customLogoBuffer;
     if (!logoData && typeof window === 'undefined') {
@@ -67,6 +78,11 @@ export async function generateAlNamariqPDF(
   // Helper to create a new page
   function createPage(): { page: PDFPage; startY: number } {
     const page = pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+    if (pdfDoc.getPageCount() > 1) {
+      page.drawText('AL NAMARIQ | COMMERCIAL QUOTATION', { x: MARGIN_X, y: PAGE_HEIGHT - 32, size: 8, font: fontBold, color: COLOR_BLUE });
+      page.drawText(meta.quoteNumber, { x: MARGIN_X, y: PAGE_HEIGHT - 45, size: 7, font: fontRegular, color: COLOR_TEXT_MUTED });
+      return { page, startY: PAGE_HEIGHT - 60 };
+    }
     return { page, startY: PAGE_HEIGHT - 36 };
   }
 
@@ -89,14 +105,14 @@ export async function generateAlNamariqPDF(
 
   // Company Name & Subtitles
   const textLeft = logoImage ? MARGIN_X + 130 : MARGIN_X;
-  page.drawText('AL NAMARIQ BUILDING MATERIAL TRADING CO. LLC', {
+  page.drawText('AL NAMARIQ BUILDING MATERIAL TRADING CO. LTD', {
     x: textLeft,
     y: y - 10,
     size: 11,
     font: fontBold,
     color: COLOR_BLUE,
   });
-  page.drawText('Certified Knauf Dry Construction Systems Distributor', {
+  page.drawText(`${meta.brand === 'INSULATION' ? 'Thermal & Acoustic Insulation' : 'Drywall & Ceiling Systems'}${meta.brand === 'SKYLINE' ? '' : ` | ${meta.brand || 'KNAUF'}`}`, {
     x: textLeft,
     y: y - 22,
     size: 8,
@@ -110,7 +126,7 @@ export async function generateAlNamariqPDF(
     font: fontRegular,
     color: COLOR_TEXT_MUTED,
   });
-  page.drawText('Email: sales@alnamariq.ae • Certified Knauf BoQ Engineering Platform', {
+  page.drawText('Email: sales@alnamariq.ae • Building Material Solutions', {
     x: textLeft,
     y: y - 43,
     size: 6.8,
@@ -169,49 +185,46 @@ export async function generateAlNamariqPDF(
 
   y -= 10;
 
-  // 2. PROJECT METADATA CARD (Two Column Grid)
-  const metaBoxHeight = 52;
-  page.drawRectangle({
-    x: MARGIN_X,
-    y: y - metaBoxHeight,
-    width: CONTENT_WIDTH,
-    height: metaBoxHeight,
-    color: COLOR_ZEBRA,
-    borderColor: COLOR_BORDER,
-    borderWidth: 0.8,
-  });
-
-  const col1X = MARGIN_X + 10;
-  const col2X = MARGIN_X + CONTENT_WIDTH * 0.55;
-  let metaY = y - 14;
-
-  // Left column
-  page.drawText('Project Name:', { x: col1X, y: metaY, size: 7.5, font: fontBold, color: COLOR_TEXT_MUTED });
-  page.drawText(meta.projectName || 'Commercial Project', { x: col1X + 82, y: metaY, size: 8, font: fontBold, color: COLOR_TEXT_DARK });
-
-  page.drawText('Client / Contractor:', { x: col1X, y: metaY - 12, size: 7.5, font: fontBold, color: COLOR_TEXT_MUTED });
-  page.drawText(meta.clientName || 'Valued Client', { x: col1X + 82, y: metaY - 12, size: 8, font: fontBold, color: COLOR_TEXT_DARK });
-
-  page.drawText('Product Specified:', { x: col1X, y: metaY - 24, size: 7.5, font: fontBold, color: COLOR_TEXT_MUTED });
-  page.drawText(`${system.code} - ${system.name}`.slice(0, 38), { x: col1X + 82, y: metaY - 24, size: 8, font: fontBold, color: COLOR_BLUE });
-
-  // Right column
-  page.drawText('Quotation No:', { x: col2X, y: metaY, size: 7.5, font: fontBold, color: COLOR_TEXT_MUTED });
-  page.drawText(meta.quoteNumber || 'ANM-2026', { x: col2X + 60, y: metaY, size: 8, font: fontBold, color: COLOR_BLUE });
-
-  page.drawText('Project Scale:', { x: col2X, y: metaY - 12, size: 7.5, font: fontBold, color: COLOR_TEXT_MUTED });
-  page.drawText(`${calc.scaleM2.toLocaleString()} M²`, { x: col2X + 60, y: metaY - 12, size: 8, font: fontBold, color: COLOR_TEXT_DARK });
-
-  page.drawText('Sales Engineer:', { x: col2X, y: metaY - 24, size: 7.5, font: fontBold, color: COLOR_TEXT_MUTED });
-  page.drawText(meta.salesman || 'Technical Sales', { x: col2X + 60, y: metaY - 24, size: 8, font: fontBold, color: COLOR_TEXT_DARK });
-
-  y -= metaBoxHeight + 12;
+  // 2. Shared, labelled project card. Values wrap within measured cell widths.
+  const details = quotationDetails(meta, system, calc);
+  function sectionTitle(title: string) {
+    if (y < 110) { const next = createPage(); page = next.page; y = next.startY; }
+    page.drawText(title, { x: MARGIN_X, y: y - 8, size: 7, font: fontBold, color: COLOR_BLUE });
+    y -= 13;
+  }
+  function fieldRow(fields: DocumentField[], columns = fields.length) {
+    const cellWidth = CONTENT_WIDTH / columns;
+    const labelWidths = fields.map(field => fontBold.widthOfTextAtSize(`${field.label}:`, 6) + 6);
+    const wrapped = fields.map((field, index) => wrapText(field.value, fontRegular, 7.5, cellWidth - labelWidths[index] - 16));
+    const rowHeight = Math.max(18, 8 + Math.max(...wrapped.map(lines => lines.length)) * 9);
+    if (y - rowHeight < 70) { const next = createPage(); page = next.page; y = next.startY; }
+    page.drawRectangle({ x: MARGIN_X, y: y - rowHeight, width: CONTENT_WIDTH, height: rowHeight, color: COLOR_ZEBRA, borderColor: COLOR_BORDER, borderWidth: 0.4 });
+    fields.forEach((field, index) => {
+      const x = MARGIN_X + index * cellWidth;
+      if (index) page.drawLine({ start: { x, y }, end: { x, y: y - rowHeight }, color: COLOR_BORDER, thickness: 0.4 });
+      page.drawText(`${field.label}:`, { x: x + 8, y: y - 12, size: 6, font: fontBold, color: COLOR_TEXT_MUTED });
+      wrapped[index].forEach((line, i) => page.drawText(line, { x: x + 8 + labelWidths[index], y: y - 12 - i * 9, size: 7.5, font: fontRegular, color: COLOR_TEXT_DARK }));
+    });
+    y -= rowHeight;
+  }
+  sectionTitle('QUOTATION DETAILS');
+  fieldRow(details.identity);
+  if (meta.showSystemOnQuote !== false) fieldRow([details.system]);
+  fieldRow(details.commercial);
+  for (let i = 0; i < details.project.length; i += 4) fieldRow(details.project.slice(i, i + 4), 4);
+  if (details.technical.length) {
+    y -= 6;
+    sectionTitle('TECHNICAL SPECIFICATION');
+    for (let i = 0; i < details.technical.length; i += 3) fieldRow(details.technical.slice(i, i + 3), 3);
+  }
+  y -= 8;
 
   // 3. TABLE COLUMN DEFINITIONS
+  const productQuotation = system.code === 'SKY-TILE-PRODUCT';
   const colWidths = [
     22,  // #
-    222, // Description
-    52,  // Factor / M²
+    222 + (productQuotation ? 52 : 0), // Description
+    productQuotation ? 0 : 52,  // Factor / M²
     30,  // Unit
     62,  // Project Qty
     60,  // Unit Price
@@ -239,7 +252,7 @@ export async function generateAlNamariqPDF(
     });
 
     const headers = [
-      '#',
+      'S.No.',
       'MATERIAL DESCRIPTION & SPECIFICATION',
       'REQ / M²',
       'UNIT',
@@ -249,8 +262,9 @@ export async function generateAlNamariqPDF(
     ];
 
     headers.forEach((h, i) => {
+      if (productQuotation && i === 2) return;
       let hX = colX[i] + 4;
-      if (i === 0) hX = colX[i] + 7;
+      if (i === 0) hX = colX[i] + 2;
       if (i === 2 || i === 4 || i === 5 || i === 6) {
         const textWidth = fontBold.widthOfTextAtSize(h, 6.8);
         hX = colX[i] + colWidths[i] - textWidth - 5;
@@ -262,7 +276,7 @@ export async function generateAlNamariqPDF(
       targetPage.drawText(h, {
         x: hX,
         y: targetY - 12,
-        size: 6.8,
+        size: i === 0 ? 5.8 : 6.8,
         font: fontBold,
         color: COLOR_WHITE,
       });
@@ -285,6 +299,7 @@ export async function generateAlNamariqPDF(
   }
 
   // Section Banner: Base Components
+  if (!productQuotation) {
   ensureSpace(16);
   page.drawRectangle({
     x: MARGIN_X,
@@ -295,7 +310,7 @@ export async function generateAlNamariqPDF(
     borderColor: COLOR_BORDER,
     borderWidth: 0.5,
   });
-  page.drawText(`A. KNAUF STANDARD SYSTEM COMPONENTS (${calc.baseItems.length} ITEMS)`, {
+  page.drawText(`A. ${meta.brand === 'SKYLINE' ? '' : `${meta.brand || 'KNAUF'} `}SYSTEM COMPONENTS (${calc.baseItems.length} ITEMS)`, {
     x: MARGIN_X + 6,
     y: y - 10.5,
     size: 7,
@@ -303,6 +318,7 @@ export async function generateAlNamariqPDF(
     color: COLOR_BLUE,
   });
   y -= 15;
+  }
 
   // Render Base Items
   calc.baseItems.forEach((item, index) => {
@@ -344,7 +360,7 @@ export async function generateAlNamariqPDF(
 
     // Factor / m²
     const factorText = item.factorPerM2.toFixed(3);
-    page.drawText(factorText, {
+    if (!productQuotation) page.drawText(factorText, {
       x: colX[2] + colWidths[2] - fontRegular.widthOfTextAtSize(factorText, 7) - 4,
       y: y - 10,
       size: 7,
@@ -406,7 +422,7 @@ export async function generateAlNamariqPDF(
     borderWidth: 0.6,
   });
 
-  page.drawText('SUBTOTAL BASE SYSTEM ASSEMBLY:', {
+  page.drawText(system.code === 'SKY-TILE-PRODUCT' ? 'SUBTOTAL PRODUCTS:' : 'SUBTOTAL BASE SYSTEM ASSEMBLY:', {
     x: colX[1] + 4,
     y: y - 11,
     size: 7.2,
@@ -446,7 +462,7 @@ export async function generateAlNamariqPDF(
       borderColor: COLOR_EMERALD,
       borderWidth: 0.5,
     });
-    page.drawText(`B. KNAUF HEAD DEFLECTION MOVEMENT JOINTS (${calc.deflectionItems.length} ITEMS)`, {
+    page.drawText(`B. HEAD DEFLECTION MOVEMENT JOINTS (${calc.deflectionItems.length} ITEMS)`, {
       x: MARGIN_X + 6,
       y: y - 10.5,
       size: 7,
@@ -584,7 +600,16 @@ export async function generateAlNamariqPDF(
   }
 
   // 4. COMMERCIAL GRAND TOTALS (Corporate Blue & Deep Navy Banners)
-  ensureSpace(38);
+  const vatPercent = meta.vatPercent ?? 0;
+  const vatAmount = Math.round(calc.grandTotalAed * vatPercent) / 100;
+  const grossTotal = Math.round((calc.grandTotalAed + vatAmount) * 100) / 100;
+  ensureSpace(70, false);
+  for (const [label, amount] of (meta.vatPercent === undefined ? [] : [['SUBTOTAL (EXCL. VAT)', calc.grandTotalAed], [`VAT (${vatPercent}%)`, vatAmount]]) as [string, number][]) {
+    page.drawText(label, { x: MARGIN_X + 8, y: y - 11, size: 7.5, font: fontBold, color: COLOR_TEXT_DARK });
+    const value = `AED ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    page.drawText(value, { x: PAGE_WIDTH - MARGIN_X - fontBold.widthOfTextAtSize(value, 8) - 8, y: y - 11, size: 8, font: fontBold, color: COLOR_TEXT_DARK });
+    y -= 16;
+  }
   const grandTotalH = 20;
   page.drawRectangle({
     x: MARGIN_X,
@@ -594,7 +619,7 @@ export async function generateAlNamariqPDF(
     color: COLOR_BLUE,
   });
 
-  page.drawText('TOTAL COMMERCIAL OFFER VALUE (EXCL. VAT):', {
+  page.drawText(meta.vatPercent === undefined ? 'TOTAL COMMERCIAL OFFER VALUE (EXCL. VAT):' : 'TOTAL COMMERCIAL OFFER VALUE (INCL. VAT):', {
     x: MARGIN_X + 8,
     y: y - 13,
     size: 8,
@@ -602,7 +627,7 @@ export async function generateAlNamariqPDF(
     color: COLOR_WHITE,
   });
 
-  const grandTotalStr = `AED ${calc.grandTotalAed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const grandTotalStr = `AED ${grossTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   page.drawText(grandTotalStr, {
     x: PAGE_WIDTH - MARGIN_X - fontBold.widthOfTextAtSize(grandTotalStr, 11) - 8,
     y: y - 14,
@@ -623,7 +648,7 @@ export async function generateAlNamariqPDF(
     color: COLOR_NAVY,
   });
 
-  page.drawText('FINAL EFFECTIVE RATE PER M² (ALL-INCLUSIVE):', {
+  page.drawText('EFFECTIVE RATE PER M² (INCL. VAT):', {
     x: MARGIN_X + 8,
     y: y - 11,
     size: 7.2,
@@ -631,7 +656,7 @@ export async function generateAlNamariqPDF(
     color: rgb(191 / 255, 219 / 255, 254 / 255),
   });
 
-  const rateStr = `AED ${calc.grandRatePerM2.toFixed(2)} / M² Standard Project Scale`;
+  const rateStr = `AED ${(grossTotal / calc.scaleM2).toFixed(2)} / M²${system.code === 'SKY-TILE-PRODUCT' ? '' : ' Standard Project Scale'}`;
   page.drawText(rateStr, {
     x: PAGE_WIDTH - MARGIN_X - fontBold.widthOfTextAtSize(rateStr, 8.5) - 8,
     y: y - 11.5,
@@ -643,23 +668,31 @@ export async function generateAlNamariqPDF(
   y -= rateRowH + 12;
 
   // 5. OFFICIAL TERMS & CONDITIONS BOX
-  const termLines = AL_NAMARIQ_TERMS.flatMap(term => wrapText(term, fontRegular, 6.2, CONTENT_WIDTH - 16));
-  const termsBoxH = 24 + termLines.length * 8;
-  ensureSpace(termsBoxH + 12, false);
-  page.drawRectangle({ x: MARGIN_X, y: y - termsBoxH, width: CONTENT_WIDTH, height: termsBoxH, color: COLOR_ZEBRA, borderColor: COLOR_BORDER, borderWidth: 0.6 });
-  page.drawText('OFFICIAL COMMERCIAL TERMS & CONDITIONS:', { x: MARGIN_X + 8, y: y - 12, size: 6.8, font: fontBold, color: COLOR_BLUE });
-  termLines.forEach((line, index) => page.drawText(line, { x: MARGIN_X + 8, y: y - 23 - index * 8, size: 6.2, font: fontRegular, color: COLOR_TEXT_MUTED }));
-  y -= termsBoxH + 12;
-  // 6. TRIPLE SIGNATURE & STAMP BLOCK
-  ensureSpace(54, false);
+  const termLines = (meta.terms || AL_NAMARIQ_TERMS).flatMap(term => wrapText(term, fontRegular, 6.2, CONTENT_WIDTH - 16));
   const sigColW = (CONTENT_WIDTH - 20) / 3;
+  const preparedLines = wrapText(meta.salesman || 'Technical Sales Engineer', fontBold, 6.8, sigColW);
+  const signatureHeight = 54 + (preparedLines.length - 1) * 9;
+  const bottomBlockHeight = 22 + termLines.length * 10 + 12 + signatureHeight;
+  // Anchor short quotations above the footer; long quotations retain normal pagination.
+  if (y - bottomBlockHeight >= 60) y = Math.min(y, 72 + bottomBlockHeight);
+  ensureSpace(40, false);
+  page.drawText('COMMERCIAL TERMS & CONDITIONS:', { x: MARGIN_X + 8, y: y - 12, size: 6.8, font: fontBold, color: COLOR_BLUE });
+  y -= 22;
+  for (const line of termLines) {
+    ensureSpace(12, false);
+    page.drawText(line, { x: MARGIN_X + 8, y: y - 8, size: 6.2, font: fontRegular, color: COLOR_TEXT_MUTED });
+    y -= 10;
+  }
+  y -= 12;
+  // 6. TRIPLE SIGNATURE & STAMP BLOCK
+  ensureSpace(signatureHeight, false);
 
   // Prepared by
   const sig1X = MARGIN_X;
   page.drawText('PREPARED BY:', { x: sig1X, y: y - 8, size: 6.8, font: fontBold, color: COLOR_BLUE });
   page.drawLine({ start: { x: sig1X, y: y - 32 }, end: { x: sig1X + sigColW, y: y - 32 }, thickness: 0.6, color: COLOR_BORDER });
-  page.drawText(meta.salesman || 'Technical Sales Engineer', { x: sig1X, y: y - 41, size: 6.8, font: fontBold, color: COLOR_TEXT_DARK });
-  page.drawText('Al Namariq Estimating Dept.', { x: sig1X, y: y - 49, size: 5.8, font: fontRegular, color: COLOR_TEXT_MUTED });
+  preparedLines.forEach((line, index) => page.drawText(line, { x: sig1X, y: y - 41 - index * 9, size: 6.8, font: fontBold, color: COLOR_TEXT_DARK }));
+  page.drawText('Al Namariq Estimating Dept.', { x: sig1X, y: y - 49 - (preparedLines.length - 1) * 9, size: 5.8, font: fontRegular, color: COLOR_TEXT_MUTED });
 
   // Authorized by
   const sig2X = MARGIN_X + sigColW + 10;
@@ -673,7 +706,7 @@ export async function generateAlNamariqPDF(
   page.drawText('CUSTOMER ACCEPTANCE:', { x: sig3X, y: y - 8, size: 6.8, font: fontBold, color: COLOR_TEXT_DARK });
   page.drawLine({ start: { x: sig3X, y: y - 32 }, end: { x: sig3X + sigColW, y: y - 32 }, thickness: 0.6, color: COLOR_BORDER });
   page.drawText('Authorized Signatory & Stamp', { x: sig3X, y: y - 41, size: 6.8, font: fontBold, color: COLOR_TEXT_DARK });
-  page.drawText('Date: ____ / ____ / 2026', { x: sig3X, y: y - 49, size: 5.8, font: fontRegular, color: COLOR_TEXT_MUTED });
+  page.drawText('Date: ____ / ____ / ______', { x: sig3X, y: y - 49, size: 5.8, font: fontRegular, color: COLOR_TEXT_MUTED });
 
   // 7. FOOTER WITH PAGE NUMBERS ON ALL PAGES
   const totalPages = pdfDoc.getPageCount();
@@ -684,7 +717,7 @@ export async function generateAlNamariqPDF(
       thickness: 0.5,
       color: COLOR_BORDER,
     });
-    p.drawText('Al Namariq Building Material Trading Co. LLC • Certified Knauf Quotation Engine (Sharjah, UAE)', {
+    p.drawText(`Al Namariq Building Material Trading Co. LTD • ${meta.brand === 'SKYLINE' ? '' : `${meta.brand || 'KNAUF'} - `}Sharjah, UAE`, {
       x: MARGIN_X,
       y: 14,
       size: 5.8,

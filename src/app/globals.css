@@ -1,5 +1,70 @@
 @import "tailwindcss";
 
+/* Brand launcher: familiar app tiles inside the Al Namariq workspace. */
+.brand-launcher { max-width: 1040px; margin: 0 auto; padding: 52px 24px 36px; }
+.launcher-heading { text-align: center; }
+.launcher-eyebrow { color: #00488e; font-size: 11px; font-weight: 750; letter-spacing: .16em; }
+.launcher-greeting { margin: 28px 0 10px; color: #64748b; font-size: 14px; }
+.launcher-heading h1 { font-size: clamp(30px, 4vw, 48px); line-height: 1.15; font-weight: 650; letter-spacing: -.045em; color: #142c45; }
+.launcher-heading > p:last-child { margin-top: 18px; color: #64748b; font-size: 15px; }
+.brand-apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin: 48px auto 0; }
+.brand-app { text-align: center; border-radius: 26px; padding: 12px 12px 24px; transition: background .2s, transform .2s; }
+.brand-app:hover { background: #e7edf4; transform: translateY(-4px); }
+.brand-app-icon { position: relative; display: grid; place-items: center; height: 196px; max-width: 220px; margin: auto; border: 1px solid #dce5ef; border-radius: 40px; background: #fff; box-shadow: 0 12px 24px -18px #254e76aa, inset 0 -5px 0 #f2f5f8; }
+.brand-app--knauf { --tile-accent: #009fda; }
+.brand-app--gypsemna { --tile-accent: #be1e2d; }
+.brand-app--skyline { --tile-accent: #f86c29; }
+.brand-app--insulation { --tile-accent: #0f766e; }
+.brand-app:hover .brand-app-icon { border-color: var(--tile-accent); }
+.brand-logo { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); place-items: center; width: 100%; height: 100%; overflow: hidden; }
+.brand-logo img { object-fit: contain; }
+.brand-logo--knauf img { width: 190px; max-width: none; height: 190px; }
+.brand-logo--gypsemna img { width: 76px; height: 100px; }
+.brand-logo--skyline img { width: 245px; max-width: none; height: 245px; }
+.brand-app-open { position: absolute; bottom: 15px; right: 15px; color: #64748b; }
+.brand-app h2 { margin-top: 22px; font-size: 15px; font-weight: 750; letter-spacing: .06em; color: #142c45; }
+.brand-app > p { margin: 8px auto 0; max-width: 210px; min-height: 40px; font-size: 12px; line-height: 1.6; color: #64748b; }
+.brand-app-status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #64748b; margin-top: 12px; }
+.brand-app-status > span { width: 6px; height: 6px; border-radius: 100%; background: #94a3b8; }
+.brand-app-status.is-ready { color: #23734e; }
+.brand-app-status.is-ready > span { background: #2d9667; }
+.launcher-footnote { margin-top: 44px; text-align: center; font-size: 12px; color: #64748b; }
+.brand-workspace { max-width: 1040px; margin: auto; padding: 24px 12px; }
+.brand-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #526579; font-size: 13px; }
+.brand-workspace-heading { display: flex; align-items: center; gap: 24px; margin: 24px 0 32px; }
+.brand-workspace-logo { flex: 0 0 128px; height: 128px; border: 1px solid #dce5ef; border-radius: 28px; background: #fff; overflow: hidden; }
+.brand-workspace-logo .brand-logo--skyline img { width: 190px; height: 190px; }
+.brand-workspace-logo .brand-logo--gypsemna img { width: 62px; height: 82px; }
+.brand-workspace-heading h1 { margin: 8px 0; font-size: clamp(24px, 4vw, 34px); font-weight: 650; letter-spacing: -.03em; }
+.brand-workspace-heading p:last-child { color: #64748b; font-size: 14px; }
+.brand-pending { padding: 60px 24px; text-align: center; border: 1px solid #dce5ef; border-radius: 24px; background: #fff; }
+.brand-pending-icon { display: inline-grid; place-items: center; width: 60px; height: 60px; border-radius: 18px; background: #e8f1fb; color: #00488e; }
+.brand-pending h2 { margin: 22px 0 12px; font-size: 22px; font-weight: 650; }
+.brand-pending p { max-width: 460px; margin: 0 auto; color: #64748b; font-size: 14px; line-height: 1.8; }
+.brand-pending .brand-pending-note { margin: 12px auto 26px; font-size: 12px; }
+.login-brands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 32px; }
+.login-brands > div { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 12px 4px; border-radius: 18px; background: #fff; border: 1px solid #e2e8f0; }
+.login-brands .brand-logo { height: 88px; }
+.login-brands .brand-logo--knauf img { width: 120px; height: 120px; }
+.login-brands .brand-logo--gypsemna img { width: 50px; height: 65px; }
+.login-brands .brand-logo--skyline img { width: 160px; height: 160px; }
+.login-brands > div > span:last-child { color: #334155; font-size: 10px; font-weight: 700; letter-spacing: .04em; margin-top: 4px; }
+@media (max-width: 640px) {
+  .brand-launcher { padding: 24px 0; }
+  .brand-apps { gap: 14px; margin-top: 32px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .brand-app { padding: 6px 2px 14px; }
+  .brand-app-icon { height: 148px; max-width: 160px; border-radius: 30px; }
+  .brand-logo--knauf img { width: 155px; height: 155px; }
+  .brand-logo--skyline img { width: 210px; height: 210px; }
+  .brand-app > p { font-size: 11px; padding: 0 6px; }
+  .brand-app h2 { margin-top: 16px; }
+  .brand-workspace-heading { gap: 16px; align-items: flex-start; }
+  .brand-workspace-logo { flex-basis: 88px; height: 100px; }
+  .brand-workspace-logo .brand-logo--skyline img { width: 150px; height: 150px; }
+  .brand-workspace-heading .launcher-eyebrow { font-size: 9px; }
+  .brand-pending { padding: 40px 20px; }
+}
+
 :root {
   /* Al Namariq Official Brand Palette */
   --brand-blue: #00488e;
@@ -413,3 +478,12 @@ html { scrollbar-gutter: stable; }
   .login-form-area { padding: 30px 28px; }
 }
 @media (max-width: 380px) { .login-screen { padding: 16px 12px; } .login-intro, .login-form-area { padding: 24px 20px; } }
+
+/* SKYLINE uses the shared Knauf form and material layouts. */
+.skyline-row-settings { margin-top: 8px; color: #687178; font-size: 11px; }
+.skyline-row-settings summary { cursor: pointer; padding: 4px 0; }
+.skyline-row-settings label { display: block; min-width: 0; }
+.skyline-row-settings input { margin-top: 5px; }
+.skyline-editor aside { min-width: 0; align-self: start; }
+.skyline-editor .material-table-wrap { position: relative; }
+.skyline-editor .material-table tfoot td { padding-top: 16px; padding-bottom: 16px; }

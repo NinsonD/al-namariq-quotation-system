@@ -20,6 +20,7 @@ export async function generateAlNamariqExcel(
   logoSource?: Buffer | ArrayBuffer | string
 ): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
+  wb.creator = 'Al Namariq Building Material Trading Co. LTD';
   const safeSheetName = (meta.quoteNumber || 'Quotation').replace(/[\\/*?:\[\]]/g, '_').replace(/^'+|'+$/g, '').slice(0,31) || 'Quotation';
   const ws = wb.addWorksheet(safeSheetName);
   const factorFormulas = addTechnicalCalculations(wb, ws, system, calc);
@@ -51,7 +52,7 @@ export async function generateAlNamariqExcel(
         });
       } else {
         imageId = wb.addImage({
-          buffer: logoSource as any,
+          buffer: logoSource as unknown as ExcelJS.Buffer,
           extension: 'png',
         });
       }
@@ -68,31 +69,34 @@ export async function generateAlNamariqExcel(
 
   // Company Header (rows 5 & 6)
   ws.mergeCells('A5:J5');
-  ws.getCell('A5').value = 'Al Namariq Building Material Trading Co. LLC';
+  ws.getCell('A5').value = 'Al Namariq Building Material Trading Co. LTD';
   ws.getCell('A5').font = { size: 14, bold: true, color: { argb: 'FF002060' } };
   ws.getCell('A5').font = { size: 14, bold: true, color: { argb: 'FF00488E' } };
 
   ws.mergeCells('A6:J6');
   ws.getCell('A6').value = 'P.O. 25569, Sharjah. Ph:(06) 5328033, Fax:(06) 5328302';
   ws.getCell('A6').font = { size: 10, italic: true };
+  ws.mergeCells('A7:J7');
+  ws.getCell('A7').value = `Date: ${meta.date} | Unit prices in AED, excluding VAT`;
+  ws.getCell('A7').font = { size: 10, color: { argb: 'FF64748B' } };
 
   ws.mergeCells('A8:J8');
   const qCell = ws.getCell('A8');
   qCell.value = 'QUOTATION';
   qCell.font = { size: 13, bold: true };
-  qCell.value = 'OFFICIAL COMMERCIAL QUOTATION';
+  qCell.value = meta.brand === 'SKYLINE' ? 'OFFICIAL COMMERCIAL QUOTATION' : `OFFICIAL COMMERCIAL QUOTATION | ${meta.brand || 'KNAUF'}`;
   qCell.font = { size: 13, bold: true, color: { argb: 'FF00488E' } };
   qCell.alignment = { horizontal: 'center' };
 
   // Project Info Metadata Grid
-  ws.getCell('A9').value = 'Project Name:';
+  ws.getCell('A9').value = meta.projectName.trim() ? 'Project Name:' : ''; 
   ws.getCell('C9').value = meta.projectName;
   ws.getCell('F9').value = 'Client:';
   ws.getCell('H9').value = meta.clientName;
 
-  ws.getCell('A10').value = 'Product Specified:';
-  ws.getCell('C10').value = system.name;
-  ws.getCell('F10').value = 'Scale of Project:';
+  ws.getCell('A10').value = meta.showSystemOnQuote === false ? '' : 'Product Specified:';
+  ws.getCell('C10').value = meta.showSystemOnQuote === false ? '' : system.name;
+  ws.getCell('F10').value = system.code === 'SKY-TILE-PRODUCT' ? 'Quantity:' : 'Scale of Project:';
   ws.getCell('H10').value = calc.scaleM2;
   ws.getCell('I10').value = 'M²';
 
@@ -100,6 +104,19 @@ export async function generateAlNamariqExcel(
   ws.getCell('C11').value = meta.salesman;
   ws.getCell('F11').value = 'QTN No:';
   ws.getCell('H11').value = meta.quoteNumber;
+
+  // Reserve measured value ranges so project names cannot spill into neighbours.
+  for (const row of [9, 10, 11]) {
+    ws.mergeCells(`A${row}:B${row}`);
+    ws.mergeCells(`C${row}:E${row}`);
+    if (row !== 10) ws.mergeCells(`H${row}:J${row}`);
+    for (const col of ['A', 'C', 'F', 'H']) {
+      ws.getCell(`${col}${row}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+    }
+    const left = String(ws.getCell(`C${row}`).value || '');
+    const right = String(ws.getCell(`H${row}`).value || '');
+    ws.getRow(row).height = Math.max(34, Math.ceil(Math.max(left.length / 40, right.length / 45)) * 14 + 12);
+  }
 
   ['A9', 'F9', 'A10', 'F10', 'A11', 'F11'].forEach((coord) => {
     ws.getCell(coord).font = { bold: true };
@@ -109,7 +126,8 @@ export async function generateAlNamariqExcel(
   // Table Headers styled in Al Namariq Corporate Blue
   const headerRow = 13;
   ws.getCell(`A${headerRow}`).value = 'PRODUCT NAME';
-  ws.getCell(`F${headerRow}`).value = 'MATERIAL REQUIREMENT FOR 1 m²';
+  if (system.code === 'SKY-TILE-PRODUCT') ws.mergeCells(`A${headerRow}:F${headerRow}`);
+  else ws.getCell(`F${headerRow}`).value = 'MATERIAL REQUIREMENT FOR 1 m²';
   ws.getCell(`G${headerRow}`).value = 'UNIT';
   ws.getCell(`H${headerRow}`).value = 'TOTAL PROJECT QTY.';
   ws.getCell(`I${headerRow}`).value = 'UNIT PRICE (AED)';
@@ -132,9 +150,10 @@ export async function generateAlNamariqExcel(
   // Render Base Items
   calc.baseItems.forEach((item) => {
     ws.getCell(`A${currentRow}`).value = item.productName;
-    ws.getCell(`F${currentRow}`).value = !item.factorOverridden && factorFormulas[item.productName] ? { formula: factorFormulas[item.productName], result: item.factorPerM2 } : item.factorPerM2;
+    if (system.code === 'SKY-TILE-PRODUCT') ws.mergeCells(`A${currentRow}:F${currentRow}`);
+    else ws.getCell(`F${currentRow}`).value = !item.factorOverridden && factorFormulas[item.productName] ? { formula: factorFormulas[item.productName], result: item.factorPerM2 } : item.factorPerM2;
     ws.getCell(`G${currentRow}`).value = item.unit;
-    ws.getCell(`H${currentRow}`).value = { formula: `H10*F${currentRow}`, result: item.totalQuantity };
+    ws.getCell(`H${currentRow}`).value = system.code === 'SKY-TILE-PRODUCT' ? item.totalQuantity : { formula: `H10*F${currentRow}`, result: item.totalQuantity };
     ws.getCell(`I${currentRow}`).value = item.unitPriceAed;
     ws.getCell(`J${currentRow}`).value = { formula: `H${currentRow}*I${currentRow}`, result: item.totalPriceAed };
 
@@ -229,6 +248,40 @@ export async function generateAlNamariqExcel(
     ws.getCell(`J${currentRow}`).numFmt = '#,##0.00';
   }
 
+  if (meta.vatPercent !== undefined) {
+    const subtotalRow = calc.deflectionItems.length ? currentRow - 1 : currentRow;
+    const vatPercent = meta.vatPercent ?? 0;
+    const vatAmount = Math.round(calc.grandTotalAed * vatPercent) / 100;
+    currentRow++;
+    ws.getCell(`I${currentRow}`).value = `VAT (${vatPercent}%)`;
+    ws.getCell(`J${currentRow}`).value = { formula: `ROUND(J${subtotalRow}*${vatPercent}/100,2)`, result: vatAmount };
+    ws.getCell(`J${currentRow}`).numFmt = '#,##0.00';
+    currentRow++;
+    ws.getCell(`I${currentRow}`).value = 'TOTAL INCLUDING VAT';
+    ws.getCell(`J${currentRow}`).value = { formula: `ROUND(J${subtotalRow}+J${currentRow - 1},2)`, result: Math.round((calc.grandTotalAed + vatAmount) * 100) / 100 };
+    ws.getCell(`J${currentRow}`).numFmt = '#,##0.00';
+    ws.getCell(`J${currentRow}`).font = { bold: true, color: { argb: 'FF00488E' } };
+
+  }
+
+  // Additional labelled project and technical fields stay outside commercial terms.
+  for (const [title, fields] of [['PROJECT DETAILS', meta.projectDetails], ['TECHNICAL SPECIFICATION', meta.technicalDetails]] as const) {
+    if (!fields?.length) continue;
+    currentRow += 2;
+    ws.mergeCells(`A${currentRow}:J${currentRow}`);
+    ws.getCell(`A${currentRow}`).value = title;
+    ws.getCell(`A${currentRow}`).font = { bold: true, color: { argb: 'FF00488E' } };
+    for (const field of fields) {
+      currentRow++;
+      ws.mergeCells(`A${currentRow}:B${currentRow}`);
+      ws.mergeCells(`C${currentRow}:J${currentRow}`);
+      ws.getCell(`A${currentRow}`).value = field.label;
+      ws.getCell(`A${currentRow}`).font = { bold: true, color: { argb: 'FF64748B' } };
+      ws.getCell(`C${currentRow}`).value = field.value;
+      ws.getRow(currentRow).height = Math.max(26, Math.ceil(field.value.length / 120) * 14 + 10);
+    }
+  }
+
   // Terms & Conditions
   currentRow += 2;
   ws.getCell(`A${currentRow}`).value = 'Term & Conditions:';
@@ -236,8 +289,11 @@ export async function generateAlNamariqExcel(
   ws.getCell(`A${currentRow}`).font = { bold: true, color: { argb: 'FF00488E' } };
   currentRow++;
 
-  AL_NAMARIQ_TERMS.forEach((term) => {
+  [...(meta.details || []), ...(meta.terms || AL_NAMARIQ_TERMS)].forEach((term) => {
     ws.getCell(`A${currentRow}`).value = term;
+    ws.mergeCells(`A${currentRow}:J${currentRow}`);
+    ws.getCell(`A${currentRow}`).alignment = { wrapText: true, vertical: 'top' };
+    ws.getRow(currentRow).height = Math.max(28, Math.ceil(term.length / 150) * 14);
     ws.getCell(`A${currentRow}`).font = { size: 9 };
     currentRow++;
   });
@@ -249,6 +305,9 @@ export async function generateAlNamariqExcel(
   ws.getCell(`A${currentRow}`).font = { bold: true };
   ws.getCell(`F${currentRow}`).font = { bold: true };
 
+  ws.eachRow(row => { row.eachCell(cell => { cell.alignment = { ...cell.alignment, wrapText: true, vertical: 'middle' }; }); if (row.number >= 13 && row.height === undefined) row.height = 38; });
+  ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '13:13', printArea: `A1:J${currentRow}` };
+  ws.headerFooter.oddFooter = 'Al Namariq Building Material Trading Co. LTD | &P / &N';
   const buffer = await wb.xlsx.writeBuffer();
   return Buffer.from(buffer);
 }

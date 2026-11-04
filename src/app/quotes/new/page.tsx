@@ -56,7 +56,7 @@ function NewQuoteContent() {
     catch { return []; }
   }, [system, scale, prices, customItems, technicalParameters]);
   const missingRates = [...calculation.baseItems, ...calculation.deflectionItems].filter(item => item.totalQuantity > 0 && item.unitPriceAed <= 0);  const canEditMaterials = permissions?.canEditQuoteItems !== false;
-  const valid = meta.projectName.trim() && meta.clientName.trim() && meta.quoteNumber.trim() && Number.isFinite(scale) && scale > 0 && !calculated.problem && calculation.baseItems.length + calculation.deflectionItems.length > 0;
+  const valid = meta.clientName.trim() && meta.quoteNumber.trim() && Number.isFinite(scale) && scale > 0 && !calculated.problem && calculation.baseItems.length + calculation.deflectionItems.length > 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -72,7 +72,7 @@ function NewQuoteContent() {
         }
       } catch { notice = 'Live prices are unavailable. Default prices are shown; check them before sending.'; }
       if (!cancelled) {
-        setMeta(previous => ({ ...previous, quoteNumber: `ANM-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`, date: new Date().toLocaleDateString('en-GB') }));
+        setMeta(previous => ({ ...previous, quoteNumber: 'Assigned on save', date: new Date().toLocaleDateString('en-GB') }));
         setCatalogNotice(notice); setCatalogLoading(false);
       }
     }
@@ -96,7 +96,7 @@ function NewQuoteContent() {
           if (!selected || !Array.isArray(source.items)) throw new Error('The quotation system could not be copied.');
           setSystem(selected); setScale(source.scaleM2); setIncludeDeflection(source.includeDeflection);
           setTechnicalParameters(JSON.parse(source.technicalParameters || '{}'));
-          const copy = duplicateQuotation(source, { quoteNumber: 'ANM-' + new Date().getFullYear() + '-' + crypto.randomUUID().slice(0, 6).toUpperCase(), date: new Date().toLocaleDateString('en-GB'), clientName: '', projectName: '', salesman: '', status: 'DRAFT' });
+          const copy = duplicateQuotation(source, { quoteNumber: 'Assigned on save', date: new Date().toLocaleDateString('en-GB'), clientName: '', projectName: '', salesman: '', status: 'DRAFT' });
           setCustomItems(copy.customItems); setMeta(copy.meta);
           setDraftNotice('Quotation copied. Review the customer, quantities and rates before saving.');
         } else {
@@ -107,7 +107,7 @@ function NewQuoteContent() {
             if (draft.version !== 1 || !selected || !draft.meta || typeof draft.meta.projectName !== 'string' || typeof draft.meta.clientName !== 'string' || typeof draft.meta.quoteNumber !== 'string' || !Number.isFinite(draft.scale) || !draft.prices || !draft.customItems || !draft.technicalParameters) throw new Error('The browser draft could not be restored.');
             if (cancelled) return;
             setSystem(selected); setScale(draft.scale); setIncludeDeflection(Boolean(draft.includeDeflection && selected.supportsDeflection));
-            setPrices(draft.prices); setTechnicalParameters(draft.technicalParameters); setCustomItems(draft.customItems); setMeta(draft.meta);
+            setPrices(draft.prices); setTechnicalParameters(draft.technicalParameters); setCustomItems(draft.customItems); setMeta({ ...draft.meta, quoteNumber: 'Assigned on save' });
             setDraftNotice('Your unfinished quotation was restored from this browser.');
           }
         }
@@ -141,6 +141,7 @@ function NewQuoteContent() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   async function perform(action: 'save' | 'pdf' | 'excel') {
+    if (action !== 'save' && meta.quoteNumber === 'Assigned on save') { setError('Save this quotation to assign its serial number before downloading.'); return; }
     if (!draftReady || !valid) { setError('Enter the project, client, and an area greater than zero.'); return; }
     if (missingRates.length && (action !== 'save' || meta.status !== 'DRAFT')) { setError('Enter a rate for every item before exporting or issuing. You can save an unpriced draft.'); return; }
     setBusy(action); setError('');
@@ -180,14 +181,14 @@ function NewQuoteContent() {
               {Object.entries(categories).map(([category, label]) => <optgroup key={category} label={label}>{systems.filter(item => item.category === category).map(item => <option key={item.code} value={item.code}>{item.code} — {item.name.replace(/^KNAUF SYSTEM\s*/i, '')}</option>)}</optgroup>)}
             </select><p className="mt-2 text-sm leading-relaxed text-slate-500">{system.description}</p></div>
             <div className="grid gap-5 sm:grid-cols-2">
-              <div><label className="quote-label" htmlFor="project-name">Project <span className="text-red-500">*</span></label><input id="project-name" className="quote-input" placeholder="e.g. Dubai office fitout" required value={meta.projectName} onChange={event => setMeta(previous => ({ ...previous, projectName: event.target.value }))} /></div>
+              <div><label className="quote-label" htmlFor="project-name">Project (optional)</label><input id="project-name" className="quote-input" placeholder="e.g. Dubai office fitout" value={meta.projectName} onChange={event => setMeta(previous => ({ ...previous, projectName: event.target.value }))} /></div>
               <div><label className="quote-label" htmlFor="client-name">Customer <span className="text-red-500">*</span></label><input id="client-name" className="quote-input" placeholder="Company or customer name" required value={meta.clientName} onChange={event => setMeta(previous => ({ ...previous, clientName: event.target.value }))} /></div>
             </div>
             <div className="max-w-xs"><label className="quote-label" htmlFor="project-area">Area (m²) <span className="text-red-500">*</span></label><input id="project-area" className="quote-input" type="number" min="0.001" step="any" required value={scale || ''} onChange={event => setScale(Number(event.target.value))} /><p className="mt-2 text-sm text-slate-500">Total wall or ceiling area.</p></div>
             {system.supportsDeflection && <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-4"><input className="mt-1 h-4 w-4 accent-[#00488e]" type="checkbox" checked={includeDeflection} onChange={event => { setIncludeDeflection(event.target.checked); setCustomItems(previous => ({ ...previous, base: undefined })); }} /><span><span className="block text-sm font-medium">Include head deflection</span><span className="text-sm text-slate-500">Additional materials for movement at the top of the wall.</span></span></label>}
           </div></div>
           <details className="quote-panel desk-form-details group"><summary className="flex cursor-pointer list-none items-center justify-between p-5 text-sm font-medium">Additional Details <ChevronDown size={16} className="transition-transform group-open:rotate-180" /></summary><div className="grid gap-4 border-t border-slate-100 p-5 sm:grid-cols-2">
-            <div><label htmlFor="quote-reference" className="quote-label">Quotation ID</label><input id="quote-reference" className="quote-input" value={meta.quoteNumber} onChange={event => setMeta(previous => ({ ...previous, quoteNumber: event.target.value }))} /></div>
+            <div><label htmlFor="quote-reference" className="quote-label">Quotation ID</label><input id="quote-reference" className="quote-input" readOnly value={meta.quoteNumber} onChange={event => setMeta(previous => ({ ...previous, quoteNumber: event.target.value }))} /></div>
             <div><label htmlFor="salesperson" className="quote-label">Sales Person</label><input id="salesperson" className="quote-input" value={meta.salesman} placeholder={user?.name || 'Sales team'} onChange={event => setMeta(previous => ({ ...previous, salesman: event.target.value }))} /></div>
             <div><label htmlFor="quote-status" className="quote-label">Status</label><select id="quote-status" className="quote-input" value={meta.status} onChange={event => setMeta(previous => ({ ...previous, status: event.target.value as QuoteStatus }))}>{['DRAFT', 'ISSUED', 'APPROVED', 'REVISED', 'CANCELLED'].map(status => <option value={status} key={status}>{status.charAt(0) + status.slice(1).toLowerCase()}</option>)}</select></div>
           </div></details>
@@ -196,14 +197,14 @@ function NewQuoteContent() {
           <details id="quotation-items" tabIndex={-1} open={itemsOpen} onToggle={event => setItemsOpen(event.currentTarget.open)} className="quote-panel desk-form-details group"><summary className="flex cursor-pointer list-none items-center justify-between p-5 text-sm font-medium">{canEditMaterials ? 'Items · Enter quotation rates' : 'Items'} <ChevronDown size={16} className="transition-transform group-open:rotate-180" /></summary><div className="border-t border-slate-100 p-3"><MaterialGrid baseItems={calculation.baseItems} deflectionItems={calculation.deflectionItems} scaleM2={scale} readOnly={permissions?.canCreateQuote === false} ratesOnly={!canEditMaterials} onUpdateBaseItem={(index, changes) => updateItem('base', index, changes)} onUpdateDeflectionItem={(index, changes) => updateItem('deflection', index, changes)} onAddBaseItem={() => setCustomItems(previous => ({ ...previous, base: [...calculation.baseItems, { productName: 'Additional material', factorPerM2: 1, unit: 'pcs', totalQuantity: scale, unitPriceAed: 0, totalPriceAed: 0, isHeadDeflection: false, factorOverridden: true }] }))} onRemoveBaseItem={index => removeItem('base', index)} onRemoveDeflectionItem={index => removeItem('deflection', index)} onResetItems={() => setCustomItems({})} /></div></details>
         </fieldset>
         <aside className="quote-panel space-y-5 p-5">
-          <h2 className="desk-section-heading">Totals</h2><ExportChecklist meta={documentMeta} area={scale} items={[...calculation.baseItems, ...calculation.deflectionItems]} problem={calculated.problem}/>
+          <h2 className="desk-section-heading">Totals</h2><ExportChecklist projectOptional meta={documentMeta} area={scale} items={[...calculation.baseItems, ...calculation.deflectionItems]} problem={calculated.problem}/>
           <dl className="space-y-3 text-sm"><div className="flex justify-between gap-3"><dt className="text-slate-500">Area</dt><dd>{scale > 0 ? scale.toLocaleString() : '—'} m²</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">System</dt><dd className="font-medium">{system.code}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Base materials</dt><dd>AED {money(calculation.baseTotalAed)}</dd></div>{includeDeflection && <div className="flex justify-between gap-3"><dt className="text-slate-500">Head deflection</dt><dd>AED {money(calculation.deflectionTotalAed)}</dd></div>}</dl>
           <div className="border-y border-slate-200 py-5"><p className="text-sm text-slate-500">Total · excluding VAT</p><p className="mt-1 desk-total-value">AED {money(calculation.grandTotalAed)}</p><p className="mt-2 text-sm text-slate-500">AED {money(calculation.grandRatePerM2)} / m²</p></div>
           {catalogLoading && <p role="status" className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Loading prices…</p>}
           {catalogNotice && <p role="status" className="text-sm text-amber-800">{catalogNotice}</p>}
           {calculated.problem && <p role="alert" className="text-sm text-red-700">{calculated.problem}</p>}{missingRates.length > 0 && <p role="status" className="rounded bg-amber-50 p-3 text-sm text-amber-800">Rate required for {missingRates.length} items. Enter rates in the Items table. Unpriced drafts can be saved.</p>}{error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           <div className="space-y-2"><button className="quote-button-secondary w-full" type="button" onClick={() => void perform('pdf')} disabled={!draftReady || !valid || catalogLoading || authLoading || busy !== null}>{busy === 'pdf' ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Download PDF</button></div>
-          <div className="flex flex-wrap items-center justify-between gap-3"><button className="quote-text-button" type="button" onClick={() => { if (!valid || missingRates.length) { setError('Complete the export checklist before printing.'); return; } setPreview(true); }} disabled={!draftReady || catalogLoading || authLoading || busy !== null}><Eye size={15} /> Print</button><button className="quote-text-button" type="button" onClick={() => void perform('excel')} disabled={!draftReady || !valid || catalogLoading || authLoading || busy !== null}>{busy === 'excel' ? <Loader2 size={15} className="animate-spin" /> : <FileSpreadsheet size={15} />} Excel</button></div>
+          <div className="flex flex-wrap items-center justify-between gap-3"><button className="quote-text-button" type="button" onClick={() => { if (meta.quoteNumber === 'Assigned on save') { setError('Save this quotation to assign its serial number before printing.'); return; } if (!valid || missingRates.length) { setError('Complete the export checklist before printing.'); return; } setPreview(true); }} disabled={!draftReady || catalogLoading || authLoading || busy !== null}><Eye size={15} /> Print</button><button className="quote-text-button" type="button" onClick={() => void perform('excel')} disabled={!draftReady || !valid || catalogLoading || authLoading || busy !== null}>{busy === 'excel' ? <Loader2 size={15} className="animate-spin" /> : <FileSpreadsheet size={15} />} Excel</button></div>
         </aside>
 
       </form>

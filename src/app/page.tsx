@@ -1,16 +1,25 @@
 import { requirePageUser } from '@/lib/auth/security';
 import Link from 'next/link';
-import { FileText, Layers, Plus } from 'lucide-react';
-import prisma from '@/lib/db';
-import PageHeader, { StatusIndicator } from '@/components/layout/PageHeader';
+import { ArrowUpRight } from 'lucide-react';
+import BrandLogo from '@/components/brands/BrandLogo';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  await requirePageUser();
-  const quotes = await prisma.quotation.findMany({ take: 5, orderBy: { updatedAt: 'desc' }, include: { system: true } }).catch(() => null);
-  return <div><PageHeader title="Overview" subtitle="Al Namariq · Knauf material quotations" />
-    <section className="mb-7"><h2 className="desk-section-heading">Your Shortcuts</h2><div className="desk-shortcuts"><Link href="/quotes/new" className="quote-panel desk-shortcut"><Plus size={18} className="text-slate-500" /><div><p>New Quotation</p><small>Prepare a material quotation</small></div></Link><Link href="/quotes" className="quote-panel desk-shortcut"><FileText size={18} className="text-slate-500" /><div><p>Quotation</p><small>View and manage quotations</small></div></Link><Link href="/catalog" className="quote-panel desk-shortcut"><Layers size={18} className="text-slate-500" /><div><p>Systems and Item Prices</p><small>Browse systems and rates</small></div></Link></div></section>
-    <section className="quote-panel overflow-hidden"><div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><h2 className="text-sm font-semibold">Recent Quotations</h2><Link href="/quotes" className="text-xs text-slate-500 hover:underline">View all</Link></div>{quotes === null ? <p role="alert" className="p-6 text-sm text-slate-500">Quotations could not be loaded. Refresh to try again.</p> : quotes.length === 0 ? <p className="p-6 text-sm text-slate-500">Your saved quotations will appear here.</p> : <div className="desk-table-scroll"><table className="desk-table"><thead><tr><th>ID</th><th>Customer</th><th>Status</th><th className="text-right">Grand Total (AED)</th></tr></thead><tbody>{quotes.map(quote => <tr key={quote.id}><td className="whitespace-nowrap"><Link href={`/quotes/${quote.id}`}>{quote.quoteNumber}</Link></td><td><p>{quote.clientName}</p><p className="mt-1 text-xs text-slate-500">{quote.projectName}</p></td><td><StatusIndicator status={quote.status} /></td><td className="whitespace-nowrap text-right tabular-nums">{quote.grandTotalAed.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td></tr>)}</tbody></table></div>}</section>
-  </div>;
+  const user = await requirePageUser();
+  return <section className="brand-launcher" aria-labelledby="launcher-title">
+    <div className="launcher-heading"><p className="launcher-eyebrow">AL NAMARIQ QUOTATION SYSTEM</p><p className="launcher-greeting">Welcome, {user.name.split(' ')[0]}</p><h1 id="launcher-title">Every quotation starts<br />with the right division.</h1><p>Choose your division to open its quotation workspace.</p></div>
+    <div className="brand-apps">
+      {([
+        { id: 'knauf', name: 'KNAUF', detail: 'Systems, material quantities & quotations', status: 'Ready to quote' },
+        { id: 'gypsemna', name: 'GYPSEMNA', detail: 'Your Gypsemna quotation workspace', status: 'Resources pending' },
+        { id: 'skyline', name: 'SKYLINE', detail: 'Ceiling systems & mixed-product quotations', status: 'Ready to quote' },
+        { id: 'insulation', name: 'INSULATION', detail: 'Thermal & acoustic insulation quotations', status: 'Ready to quote' },
+      ] as const).map(brand => <Link key={brand.id} href={`/${brand.id}`} className={`brand-app brand-app--${brand.id}`}>
+        <div className="brand-app-icon"><BrandLogo brand={brand.id} /><span className="brand-app-open"><ArrowUpRight size={20} /></span></div>
+        <h2>{brand.name}</h2><p>{brand.detail}</p><span className={`brand-app-status ${brand.status === 'Ready to quote' ? 'is-ready' : ''}`}><span />{brand.status}</span>
+      </Link>)}
+    </div>
+    <div className="mt-8 flex justify-center"><Link href="/reports" className="quote-button-secondary">Quotation Register & Reports</Link></div><p className="launcher-footnote">Four divisions. One place for your quotations.</p>
+  </section>;
 }

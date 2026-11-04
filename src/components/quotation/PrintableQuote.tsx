@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { quotationDetails, type DocumentField } from '@/lib/exporters/document-details';
 import { CalculationResult, QuoteMetaData, KnaufSystemDefinition } from '@/lib/engine/types';
 import { AL_NAMARIQ_TERMS } from '@/lib/exporters/excel-generator';
 
@@ -16,7 +17,6 @@ export default function PrintableQuote({
   calculation,
 }: PrintableQuoteProps) {
   const {
-    scaleM2,
     baseItems,
     deflectionItems,
     baseTotalAed,
@@ -27,6 +27,15 @@ export default function PrintableQuote({
     grandRatePerM2,
   } = calculation;
 
+  const details = quotationDetails(meta, system, calculation);
+  const fieldRow = (fields: DocumentField[], columns: number) => (
+    <div className="grid border-b border-slate-300 last:border-b-0" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      {fields.map(field => <div key={field.label} className="flex min-w-0 items-baseline gap-1.5 border-r border-slate-300 last:border-r-0 px-2 py-1">
+        <div className="shrink-0 text-[7px] font-bold text-slate-500">{field.label}:</div>
+        <div className="min-w-0 break-words text-[9px] leading-snug text-slate-900">{field.value}</div>
+      </div>)}
+    </div>
+  );
   return (
     <div className="printable-document bg-white text-slate-900 w-full max-w-[210mm] mx-auto p-4 sm:p-6 font-sans text-xs shadow-md print:shadow-none print:p-0 print:max-w-none print:w-full print:m-0">
       {/* 1. Official Corporate Letterhead Header */}
@@ -43,10 +52,10 @@ export default function PrintableQuote({
             </div>
             <div>
               <h1 className="text-base sm:text-lg font-black tracking-tight text-[#00488e] uppercase leading-tight">
-                Al Namariq Building Material Trading Co. LLC
+                Al Namariq Building Material Trading Co. LTD
               </h1>
               <p className="text-[10.5px] font-semibold text-slate-700 mt-0.5">
-                Certified Knauf Drywall & Ceiling Construction Systems Distributor
+                Drywall &amp; Ceiling Systems | {meta.brand || 'KNAUF'}
               </p>
               <p className="text-[9.5px] text-slate-500 mt-0.5">
                 P.O. Box 25569, Industrial Area, Sharjah, United Arab Emirates
@@ -72,54 +81,19 @@ export default function PrintableQuote({
         </div>
       </div>
 
-      {/* 2. Metadata Grid (Project, Client, System, Scale, Sales) */}
-      <div className="border border-slate-300 rounded bg-slate-50/70 p-2.5 mb-3 text-xs">
-        <div className="grid grid-cols-12 gap-x-4 gap-y-2">
-          {/* Left Column */}
-          <div className="col-span-7 space-y-1.5">
-            <div className="flex">
-              <span className="w-28 font-bold text-slate-600 shrink-0">Project Name:</span>
-              <span className="font-bold text-slate-900">{meta.projectName || 'Commercial Project'}</span>
-            </div>
-            <div className="flex">
-              <span className="w-28 font-bold text-slate-600 shrink-0">Client / Contractor:</span>
-              <span className="font-semibold text-slate-900">{meta.clientName || 'Valued Client'}</span>
-            </div>
-            <div className="flex">
-              <span className="w-28 font-bold text-slate-600 shrink-0">Product Specified:</span>
-              <span className="font-bold text-[#00488e]">
-                {system.code} - {system.name}
-              </span>
-            </div>
-            {system.supportsDeflection && deflectionItems.length > 0 && (
-              <div className="flex">
-                <span className="w-28 font-bold text-slate-600 shrink-0">Deflection Joints:</span>
-                <span className="font-bold text-emerald-700">Included (+ Head Deflection Channel & Fixings)</span>
-              </div>
-            )}
-          </div>
-
-          {/* Right Column */}
-          <div className="col-span-5 space-y-1.5 border-l border-slate-200 pl-4">
-            <div className="flex">
-              <span className="w-24 font-bold text-slate-600 shrink-0">Quotation No:</span>
-              <span className="font-mono font-bold text-[#00488e]">{meta.quoteNumber || '—'}</span>
-            </div>
-            <div className="flex">
-              <span className="w-24 font-bold text-slate-600 shrink-0">Project Scale:</span>
-              <span className="font-mono font-bold text-slate-900">{scaleM2.toLocaleString()} M²</span>
-            </div>
-            <div className="flex">
-              <span className="w-24 font-bold text-slate-600 shrink-0">Technical Sales:</span>
-              <span className="text-slate-900 font-medium">{meta.salesman || 'Technical Sales Team'}</span>
-            </div>
-            <div className="flex">
-              <span className="w-24 font-bold text-slate-600 shrink-0">Status:</span>
-              <span className="font-bold uppercase text-[#f86c29]">{meta.status || 'DRAFT'}</span>
-            </div>
-          </div>
+      <section className="mb-3">
+        <h2 className="mb-2 text-[9px] font-bold text-[#00488e]">PROJECT &amp; QUOTATION DETAILS</h2>
+        <div className="border border-slate-300 bg-slate-50">
+          {fieldRow(details.identity, 2)}
+          {fieldRow([details.system], 1)}
+          {fieldRow(details.commercial, 3)}
+          {Array.from({ length: Math.ceil(details.project.length / 4) }, (_, i) => <React.Fragment key={i}>{fieldRow(details.project.slice(i * 4, i * 4 + 4), 4)}</React.Fragment>)}
         </div>
-      </div>
+        {details.technical.length > 0 && <>
+          <h2 className="mb-2 mt-3 text-[9px] font-bold text-[#00488e]">TECHNICAL SPECIFICATION</h2>
+          <div className="border border-slate-300 bg-slate-50">{Array.from({ length: Math.ceil(details.technical.length / 3) }, (_, i) => <React.Fragment key={i}>{fieldRow(details.technical.slice(i * 3, i * 3 + 3), 3)}</React.Fragment>)}</div>
+        </>}
+      </section>
 
       {/* 3. Formal Bill of Quantities Table */}
       <div className="mb-4 overflow-x-auto">
@@ -139,7 +113,7 @@ export default function PrintableQuote({
             {/* Section Header: Base Assembly */}
             <tr className="bg-slate-100/90 font-extrabold text-[#00488e] border-y border-slate-300">
               <td colSpan={7} className="py-1.5 px-2.5 tracking-wide text-[10px] uppercase">
-                A. Knauf Standard System Components ({baseItems.length} items)
+                A. {meta.brand || 'KNAUF'} System Components ({baseItems.length} items)
               </td>
             </tr>
 
@@ -188,7 +162,7 @@ export default function PrintableQuote({
               <>
                 <tr className="bg-emerald-50/90 font-extrabold text-emerald-900 border-y border-slate-300 break-inside-avoid">
                   <td colSpan={7} className="py-1.5 px-2.5 tracking-wide text-[10px] uppercase">
-                    B. Knauf Head Deflection Movement Joint Components ({deflectionItems.length} items)
+                    B. Head Deflection Movement Joint Components ({deflectionItems.length} items)
                   </td>
                 </tr>
 
@@ -263,7 +237,7 @@ export default function PrintableQuote({
           Official Al Namariq Commercial Terms & Conditions:
         </div>
         <ol className="list-decimal list-inside space-y-0.5 text-slate-700 font-medium">
-          {AL_NAMARIQ_TERMS.map((term, i) => (
+          {(meta.terms || AL_NAMARIQ_TERMS).map((term, i) => (
             <li key={i}>{term.replace(/^[0-9]+\)\s*/, '')}</li>
           ))}
         </ol>
@@ -300,7 +274,7 @@ export default function PrintableQuote({
           </div>
           <div className="border-t border-slate-400 pt-1.5">
             <div className="font-bold text-slate-900">Authorized Signatory & Stamp</div>
-            <div className="text-[9.5px] text-slate-500">Date: ____ / ____ / 2026</div>
+            <div className="text-[9.5px] text-slate-500">Date: ____ / ____ / ______</div>
           </div>
         </div>
       </div>

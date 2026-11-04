@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { reportFilters, reportWhere, safeCsv } from '../src/lib/quotation/reports';
+import { serialYear } from '../src/lib/quotation/register';
+
+assert.equal(serialYear(new Date('2026-12-31T19:59:59Z')), 2026);
+assert.equal(serialYear(new Date('2026-12-31T20:00:00Z')), 2027);
+assert.equal(reportFilters.safeParse({ from: '2026-02-30' }).success, false);
+assert.equal(reportFilters.safeParse({ from: '2026-10-22', to: '2026-10-21' }).success, false);
+assert.equal(reportFilters.safeParse({ brand: 'UNKNOWN' }).success, false);
+assert.equal(reportFilters.safeParse({ page: 0 }).success, false);
+const filters = reportFilters.parse({ brand: 'SKY', status: 'APPROVED', from: '2026-10-21', to: '2026-10-21', salesperson: 'Ram' });
+const where = reportWhere(filters);
+assert.equal(where.brand, 'SKY'); assert.equal(where.deletedAt, null);
+assert.equal((where.quotedAt as { gte: Date }).gte.toISOString(), '2026-10-20T20:00:00.000Z');
+assert.equal((where.quotedAt as { lt: Date }).lt.toISOString(), '2026-10-21T20:00:00.000Z');
+assert.equal(safeCsv('=SUM(A1)'), '"\'=SUM(A1)"');
+assert.equal(safeCsv('  +command'), '"\'  +command"');
+assert.equal(safeCsv('Company "A", Dubai'), '"Company ""A"", Dubai"');
+assert.equal(safeCsv(120.5), '"120.5"');
+console.log('Report validation, Dubai day/year boundaries, filters and CSV formula protection passed.');

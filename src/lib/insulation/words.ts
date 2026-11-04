@@ -1,0 +1,5 @@
+const ones=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+const tens=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+function small(n:number):string {if(n<20)return ones[n];if(n<100)return tens[Math.floor(n/10)]+(n%10?' '+ones[n%10]:'');return ones[Math.floor(n/100)]+' Hundred'+(n%100?' and '+small(n%100):'');}
+export function integerWords(n:number):string {if(!n)return 'Zero';const parts:string[]=[];for(const [scale,label] of [[1e12,'Trillion'],[1e9,'Billion'],[1e6,'Million'],[1e3,'Thousand']] as const){const count=Math.floor(n/scale);if(count){parts.push(small(count)+' '+label);n%=scale;}}if(n)parts.push(small(n));return parts.join(', ');}
+export function amountInWords(value:number){const cents=Math.round(value*100);const whole=Math.floor(cents/100);const fils=cents%100;return `AED ${integerWords(whole)}${fils?' and '+integerWords(fils)+' Fils':''} only.`;}

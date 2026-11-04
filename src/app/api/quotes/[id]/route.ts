@@ -1,3 +1,4 @@
+import { recordQuotation, knaufSnapshot, quoteTransaction } from '@/lib/quotation/register';
 import { requireApiUser } from '@/lib/auth/security';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -29,14 +30,16 @@ export async function PUT(req:NextRequest,{params}:Context){
   const prices=await getQuotationPrices(); for (const item of existing.items) prices[item.productName]=item.unitPriceAed;
   const calc=calculateQuotation(system,scale,prices,include,body.rebuildFromReference?undefined:{base,deflection:head},parameters);
   const items=[...calc.baseItems,...calc.deflectionItems];requirePricedForIssue(body.status??existing.status,items);
-  const updated=await prisma.$transaction(async tx=>{
+  const updated=await quoteTransaction(async tx=>{
    if(itemEdit)await tx.quotationItem.deleteMany({where:{quotationId:id}});
-   return tx.quotation.update({where:{id},data:{status:body.status??existing.status,...(itemEdit?{scaleM2:scale,includeDeflection:include,technicalParameters:JSON.stringify(parameters),calculationVersion:body.rebuildFromReference?'workbook-v1':existing.calculationVersion,baseTotalAed:calc.baseTotalAed,baseRatePerM2:calc.baseRatePerM2,deflectionTotalAed:calc.deflectionTotalAed,deflectionRatePerM2:calc.deflectionRatePerM2,grandTotalAed:calc.grandTotalAed,grandRatePerM2:calc.grandRatePerM2,items:{create:items.map((item,sortOrder)=>({productName:item.productName,factorPerM2:item.factorPerM2,factorOverridden:Boolean(item.factorOverridden),unit:item.unit,totalQuantity:item.totalQuantity,unitPriceAed:item.unitPriceAed,totalPriceAed:item.totalPriceAed,isHeadDeflection:item.isHeadDeflection,sortOrder}))}}:{})},include:{system:true,items:{orderBy:{sortOrder:'asc'}}}});
+   const changed=await tx.quotation.update({where:{id},data:{status:body.status??existing.status,...(itemEdit?{scaleM2:scale,includeDeflection:include,technicalParameters:JSON.stringify(parameters),calculationVersion:body.rebuildFromReference?'workbook-v1':existing.calculationVersion,baseTotalAed:calc.baseTotalAed,baseRatePerM2:calc.baseRatePerM2,deflectionTotalAed:calc.deflectionTotalAed,deflectionRatePerM2:calc.deflectionRatePerM2,grandTotalAed:calc.grandTotalAed,grandRatePerM2:calc.grandRatePerM2,items:{create:items.map((item,sortOrder)=>({productName:item.productName,factorPerM2:item.factorPerM2,factorOverridden:Boolean(item.factorOverridden),unit:item.unit,totalQuantity:item.totalQuantity,unitPriceAed:item.unitPriceAed,totalPriceAed:item.totalPriceAed,isHeadDeflection:item.isHeadDeflection,sortOrder}))}}:{})},include:{system:true,items:{orderBy:{sortOrder:'asc'}}}});
+   await recordQuotation(tx,knaufSnapshot(changed),user,changed.status!==existing.status?'STATUS_CHANGED':'UPDATED');
+   return changed;
   });return NextResponse.json(updated);
  }catch(error){return NextResponse.json({error:error instanceof z.ZodError?'Check area, technical dimensions and rates.':error instanceof Error&&error.message.includes('rate for every')?error.message:'Could not update quotation. No changes were saved.'},{status:400});}
 }
 export async function DELETE(_req:NextRequest,{params}:Context){
  const access = await requireApiUser(_req); if (access instanceof NextResponse) return access;
  const user=access;if(!user||!canDeleteQuote(user.role))return NextResponse.json({error:'Only administrators can delete quotations.'},{status:403});
- try{const {id}=await params;await prisma.quotation.delete({where:{id}});return NextResponse.json({success:true});}catch{return NextResponse.json({error:'Could not delete quotation.'},{status:400});}
+ try{const {id}=await params;await quoteTransaction(async tx=>{const quote=await tx.quotation.findUniqueOrThrow({where:{id},include:{system:true}});await recordQuotation(tx,knaufSnapshot(quote),user,'DELETED');await tx.quotation.delete({where:{id}});});return NextResponse.json({success:true});}catch{return NextResponse.json({error:'Could not delete quotation.'},{status:400});}
 }

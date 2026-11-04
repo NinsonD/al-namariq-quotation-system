@@ -8,6 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "test:workbook": "tsx tests/workbook-calculations.ts",
+    "test:skyline": "tsx tests/skyline-calculations.ts",
+    "test:insulation:erp": "tsx tests/insulation-erp.ts",
+    "test:insulation": "tsx tests/insulation-calculations.ts",
+    "test:exports": "tsx tests/quotation-export-branding.ts",
+    "test:reports": "tsx tests/quotation-reports.ts",
     "test:auth": "tsx tests/auth-unit-tests.ts",
     "test:auth:http": "tsx tests/auth-http-tests.ts"
   },

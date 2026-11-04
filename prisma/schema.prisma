@@ -52,7 +52,7 @@ model Quotation {
   includeDeflection   Boolean         @default(false)
   technicalParameters String          @default("{}")
   calculationVersion  String          @default("legacy")
-  
+
   // Computed financial snapshots
   baseTotalAed        Float
   baseRatePerM2       Float
@@ -60,7 +60,7 @@ model Quotation {
   deflectionRatePerM2 Float?
   grandTotalAed       Float
   grandRatePerM2      Float
-  
+
   status              String          @default("DRAFT") // DRAFT, ISSUED, APPROVED, REVISED, CANCELLED
   items               QuotationItem[]
   termsAndConditions  String          @default("[]") // JSON stringified array of terms
@@ -122,4 +122,76 @@ model AuthRateLimit {
   attempts Int @default(1)
   expiresAt DateTime
   @@index([expiresAt])
+}
+
+// SKYLINE keeps its workbook inputs and material overrides separate from Knauf quotations.
+model SkylineQuotation {
+  id          String   @id @default(cuid())
+  quoteNumber String   @unique
+  projectName String
+  clientName  String
+  systemCode  String
+  status      String   @default("DRAFT")
+  payload     String
+  totalAed    Float
+  ratePerM2   Float
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([createdAt])
+}
+
+model QuotationSequence {
+  scope      String @id
+  lastNumber Int    @default(0)
+}
+
+model QuotationRegister {
+  id           String   @id @default(cuid())
+  serialNumber String   @unique
+  brand        String
+  sourceId     String
+  reference    String
+  projectName  String
+  clientName   String
+  salesperson  String
+  systemCode   String
+  status       String
+  area         Float
+  totalAed     Float
+  quotedAt     DateTime
+  updatedAt    DateTime @updatedAt
+  deletedAt    DateTime?
+  events       QuotationEvent[]
+  @@unique([brand, sourceId])
+  @@index([quotedAt])
+  @@index([brand, status])
+}
+
+model QuotationEvent {
+  id         String @id @default(cuid())
+  registerId String
+  register   QuotationRegister @relation(fields: [registerId], references: [id])
+  action     String
+  actorId    String?
+  actorName  String
+  snapshot   String
+  createdAt  DateTime @default(now())
+  @@index([registerId, createdAt])
+}
+
+model InsulationQuotation {
+  id          String   @id @default(cuid())
+  quoteNumber String   @unique
+  projectName String
+  clientName  String
+  systemCode  String
+  status      String   @default("DRAFT")
+  payload     String
+  totalAed    Float
+  ratePerM2   Float
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([createdAt])
 }

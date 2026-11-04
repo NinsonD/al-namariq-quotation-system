@@ -1,0 +1,105 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { ChevronDown, Download, Eye, FileSpreadsheet } from 'lucide-react';
+import PageHeader from '@/components/layout/PageHeader';
+import ExportChecklist from '@/components/quotation/ExportChecklist';
+import SkylineSystemIllustration from './SkylineSystemIllustration';
+import SkylineMaterialGrid from './SkylineMaterialGrid';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { canCreateQuote, canEditQuoteItems, canEditQuoteMeta } from '@/lib/auth/permissions';
+import { calculateSkyline, defaultSkylineQuote, SKYLINE_NOTE, SKYLINE_TEMPLATES, SkylineItem, SkylineQuote, validUntil } from '@/lib/skyline/calculator';
+
+const money = (n: number) => n.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const qty = (n: number) => n.toLocaleString('en-AE', { maximumFractionDigits: 4 });
+
+
+export default function SkylineQuoteEditor({ initial, id }: { initial: SkylineQuote; id?: string }) {
+  const [data, setData] = useState(initial);
+  const [saved, setSaved] = useState(JSON.stringify(initial));
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [itemsOpen, setItemsOpen] = useState(true);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const router = useRouter();
+  const { user } = useAuth();
+  const editable = id ? canEditQuoteMeta(user?.role) : canCreateQuote(user?.role);
+  const editItems = editable && canEditQuoteItems(user?.role);
+  const dirty = JSON.stringify(data) !== saved;
+  const result = useMemo(() => {
+    try { return { calculation: calculateSkyline(data), error: '' }; }
+    catch (error) { return { calculation: null, error: error instanceof Error ? error.message : 'Check dimensions and materials.' }; }
+  }, [data]);
+  const calculation = result.calculation;
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  function update<K extends keyof SkylineQuote>(key: K, value: SkylineQuote[K]) { setData(previous => ({ ...previous, [key]: value })); }
+  function updateItem(index: number, patch: Partial<SkylineItem>) { update('items', data.items.map((item, i) => i === index ? { ...item, ...patch } : item)); }
+  async function save(event: React.FormEvent) {
+    event.preventDefault(); if (busy || !editable) return;
+    setBusy(true); setError('');
+    try {
+      const response = await fetch(id ? `/api/skyline/quotes/${id}` : '/api/skyline/quotes', { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || 'Could not save quotation.');
+      const savedData = { ...data, quoteNumber: body.quoteNumber || data.quoteNumber };
+      setData(savedData); setSaved(JSON.stringify(savedData));
+      if (!id) router.replace(`/skyline/quotes/${body.id}`);
+      router.refresh();
+    } catch (error) { setError(error instanceof Error ? error.message : 'Could not save quotation.'); }
+    finally { setBusy(false); }
+  }
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+  async function preview() {
+    setBusy(true); setError('');
+    try { const response = await fetch(`/api/skyline/quotes/${id}/pdf`); if (!response.ok) throw new Error('Could not open the print preview.'); setPreviewUrl(URL.createObjectURL(await response.blob())); }
+    catch (error) { setError(error instanceof Error ? error.message : 'Could not open the print preview.'); }
+    finally { setBusy(false); }
+  }
+  const numericFields = [ ['width', 'Room width (m)'], ['drop', 'Suspension drop (m)'],
+    ['hangerCentres', 'Hanger centres (m)'], ['mainCentres', 'Main channel centres (m)'],
+    ['furringCentres', 'Furring centres (m)'], ['screwCentres', 'Track screw centres (m)'],
+  ] as const;
+  const currentSystem = SKYLINE_TEMPLATES.find(system => system.code === data.systemCode)!;
+  const ready = Boolean(calculation && data.clientName.trim() && data.quoteNumber.trim());
+  const canDownload = Boolean(id && !dirty && ready && !busy);
+  return <div className="space-y-5 skyline-editor">
+    <PageHeader title={id ? data.quoteNumber : 'New Quotation'} status={id ? data.status : 'Not saved'} actions={<>{id && <Link className="quote-button-secondary" href={`/reports?search=${encodeURIComponent(data.quoteNumber)}&brand=SKY`}>History</Link>}{editable && <button form="skyline-quotation-form" type="submit" className="quote-button-primary" disabled={busy || !calculation}>{busy ? 'Saving…' : 'Save'}</button>}</>} />
+    <div className="quote-panel flex flex-wrap items-center justify-between gap-3 p-4 text-sm"><p role="status">{id && !dirty ? 'All changes saved.' : dirty ? 'You have unsaved changes.' : 'Not saved yet.'}</p><span className="text-xs text-slate-500">SKYLINE ceiling quotations</span></div>
+    <form id="skyline-quotation-form" className="desk-form-grid no-print" onSubmit={save}>
+      <fieldset id="saved-area" tabIndex={-1} disabled={!editable || busy} className="min-w-0 space-y-5">
+        <div className="quote-panel overflow-hidden"><div className="desk-tabs"><span className="active">Details</span></div><div className="space-y-5 p-5 sm:p-6"><h2 className="desk-section-heading">Customer and Project</h2>
+          <div><label className="quote-label" htmlFor="skyline-system">SKYLINE System</label><select className="quote-input" id="skyline-system" value={data.systemCode} onChange={event => { if (confirm('Switching the ceiling variant resets its material list and prices. Continue?')) { const defaults = defaultSkylineQuote(event.target.value as SkylineQuote['systemCode']); setData({ ...data, systemCode: defaults.systemCode, items: defaults.items }); } }}>{SKYLINE_TEMPLATES.map(system => <option key={system.code} value={system.code}>{system.code} — {system.name}</option>)}</select><p className="mt-2 text-sm leading-relaxed text-slate-500">{data.systemCode === 'SKY-TILE-PRODUCT' ? 'Standalone tile rate. Enter the final quantity when confirmed.' : 'Single layer board with rigid suspension and 0.45 mm metals. Products can be mixed and edited for your quotation.'}</p></div>
+          <div className="grid gap-5 sm:grid-cols-2"><div><label className="quote-label" htmlFor="project-name">Project (optional) </label><input className="quote-input" id="project-name" maxLength={300} placeholder="e.g. Dubai office fitout" value={data.projectName} onChange={event => update('projectName', event.target.value)} /></div><div><label className="quote-label" htmlFor="client-name">Customer <span className="text-red-500">*</span></label><input className="quote-input" id="client-name" maxLength={300} required placeholder="Company or customer name" value={data.clientName} onChange={event => update('clientName', event.target.value)} /></div></div>
+          <div className="grid gap-5 sm:grid-cols-2"><label className="quote-label">Supplier (optional)<input className="quote-input mt-2" maxLength={150} value={data.systemCode === 'SKY-TILE-PRODUCT' && data.supplier.trim().toUpperCase() === 'SKYLINE' ? '' : data.supplier} onChange={event => update('supplier', event.target.value)} /></label><label className="quote-label">Brand (optional)<input className="quote-input mt-2" maxLength={150} value={data.brandName || ''} onChange={event => update('brandName', event.target.value)} /></label></div>
+          <div className="max-w-xs"><label className="quote-label" htmlFor="project-area">Area (m²) <span className="text-red-500">*</span></label><input className="quote-input" id="project-area" type="number" min="0.000001" max="1000000" step="any" required value={data.area} onChange={event => update('area', Number(event.target.value))} /><p className="mt-2 text-sm text-slate-500">{data.systemCode === 'SKY-TILE-PRODUCT' ? 'Rate-only basis; quantity is to be confirmed.' : 'Total ceiling area.'}</p></div>
+        </div></div>
+        <details className="quote-panel desk-form-details group"><summary className="flex cursor-pointer list-none items-center justify-between p-5 text-sm font-medium">Additional Details <ChevronDown size={16} className="transition-transform group-open:rotate-180" /></summary><div className="grid gap-4 border-t border-slate-100 p-5 sm:grid-cols-2">
+          {([['quoteNumber', 'Quotation ID'], ['salesman', 'Sales Person'], ['projectCode', 'Project code'], ['revision', 'Revision'], ['acousticRating', 'Acoustic STC'], ['fireRating', 'Fire rating']] as const).map(([key, label]) => <label className="quote-label" key={key}>{label}<input id={key === 'quoteNumber' ? 'quote-reference' : undefined} className="quote-input mt-2" readOnly={key === 'quoteNumber'} value={data[key]} maxLength={key === 'quoteNumber' || key === 'projectCode' || key === 'acousticRating' || key === 'fireRating' ? 100 : key === 'revision' ? 30 : 150} required={key === 'quoteNumber'} onChange={event => update(key, event.target.value)} /></label>)}
+          <label className="quote-label">Quote date<input className="quote-input mt-2" type="date" required value={data.date} onChange={event => update('date', event.target.value)} /></label><label className="quote-label">Validity (days)<input className="quote-input mt-2" type="number" min="0" max="365" step="1" required value={data.validityDays} onChange={event => update('validityDays', Number(event.target.value))} /></label><label className="quote-label">Status<select className="quote-input mt-2" value={data.status} onChange={event => update('status', event.target.value as SkylineQuote['status'])}>{['DRAFT', 'ISSUED', 'APPROVED', 'REVISED', 'CANCELLED'].map(status => <option key={status} value={status}>{status.charAt(0) + status.slice(1).toLowerCase()}</option>)}</select></label>
+          {data.date && <p className="text-xs text-slate-500 sm:col-span-2">Valid until {validUntil(data)}. Unit rates exclude VAT.</p>}
+        </div></details>
+        {data.systemCode !== 'SKY-TILE-PRODUCT' && <SkylineSystemIllustration code={data.systemCode} />}
+        {data.systemCode !== 'SKY-TILE-PRODUCT' && <details className="quote-panel desk-form-details"><summary className="cursor-pointer">Technical Settings · Height and spacing</summary><div className="grid gap-4 border-t border-slate-100 p-5 sm:grid-cols-2">{numericFields.map(([key, label]) => <label className="quote-label" key={key}>{label}<input className="quote-input mt-2" type="number" min={key === 'drop' ? 0 : 0.000001} max={1000000} step="any" required value={data[key]} onChange={event => update(key, Number(event.target.value))} /></label>)}<div className="text-sm"><p className="quote-label">Calculated room length (m)</p><p>{calculation ? qty(calculation.length) : '—'}</p><p className="mt-1 text-xs text-slate-500">Area ÷ width</p></div></div></details>}
+        <details id="quotation-items" tabIndex={-1} open={itemsOpen} onToggle={event => setItemsOpen(event.currentTarget.open)} className="quote-panel desk-form-details group"><summary className="flex cursor-pointer list-none items-center justify-between p-5 text-sm font-medium">{editItems ? 'Items · Enter quotation rates' : 'Items'}<ChevronDown size={16} className="transition-transform group-open:rotate-180" /></summary><div className="border-t border-slate-100 p-3"><SkylineMaterialGrid items={data.items} calculation={calculation} editable={editItems} busy={busy} onUpdate={updateItem} onRemove={index => update('items', data.items.filter((_, i) => i !== index))} onAdd={() => update('items', [...data.items, { id: crypto.randomUUID(), productName: 'Additional material', remarks: '', quantityKind: 'manual', factor: 1, dim1: 1, dim2: 1, calculationUnit: 'pcs', unit: 'Piece', cost: 0, markupPercent: 0, manualQuantity: 1 }])} onReset={() => { if (confirm('Reset material descriptions, pack sizes and prices to this system’s defaults?')) update('items', defaultSkylineQuote(data.systemCode).items); }} /></div></details>
+        <div className="quote-panel p-5"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.showSystemOnQuote ?? data.systemCode !== 'SKY-TILE-PRODUCT'} onChange={event => update('showSystemOnQuote', event.target.checked)} /> Show system / specification on quotation</label></div>
+        <details className="quote-panel desk-form-details"><summary className="cursor-pointer">Payment terms</summary><div className="border-t border-slate-100 p-5"><label className="quote-label" htmlFor="skyline-payment">Payment terms</label><textarea className="quote-input" id="skyline-payment" rows={3} maxLength={2000} value={data.paymentTerms} onChange={event => update('paymentTerms', event.target.value)} /><p className="mt-3 text-xs text-slate-500">{SKYLINE_NOTE}</p></div></details>
+      </fieldset>
+      <aside className="quote-panel space-y-5 p-5" aria-label="Quotation total"><h2 className="desk-section-heading">Totals</h2><label className="quote-label block">VAT (%)<input className="quote-input mt-2" type="number" min="0" max="100" step="0.01" value={data.vatPercent} disabled={!editable || busy} onChange={event => update('vatPercent', Number(event.target.value))} /></label><ExportChecklist projectOptional meta={{ ...data }} area={data.area} problem={result.error} dirty={dirty} saved={Boolean(id)} items={(calculation?.items ?? []).map(item => ({ ...item, factorPerM2: item.factor, totalQuantity: item.quantity, unitPriceAed: item.unitPrice, totalPriceAed: item.total, isHeadDeflection: false }))} />
+        <dl className="space-y-3 text-sm"><div className="flex justify-between gap-3"><dt className="text-slate-500">Area</dt><dd>{qty(data.area)} m²</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">System</dt><dd className="text-right font-medium">{currentSystem.code}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Base materials</dt><dd>AED {calculation ? money(calculation.total) : '—'}</dd></div></dl>
+        <div className="border-y border-slate-200 py-5" aria-live="polite"><div className="flex justify-between gap-3 text-sm"><span>Subtotal · excluding VAT</span><span>AED {calculation ? money(calculation.total) : '—'}</span></div><div className="mt-2 flex justify-between gap-3 text-sm"><span>VAT ({data.vatPercent}%)</span><span>AED {calculation ? money(Math.round(calculation.total * data.vatPercent) / 100) : '—'}</span></div><p className="mt-4 text-sm text-slate-500">Total · including VAT</p><p className="mt-1 desk-total-value">AED {calculation ? money(calculation.total + Math.round(calculation.total * data.vatPercent) / 100) : '—'}</p><p className="mt-2 text-sm text-slate-500">Rate including VAT: AED {calculation ? money((calculation.total + Math.round(calculation.total * data.vatPercent) / 100) / data.area) : '—'} / m²</p></div>
+        {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        <div className="space-y-2">{canDownload ? <a className="quote-button-secondary w-full" href={`/api/skyline/quotes/${id}/pdf`}><Download size={16} /> Download PDF</a> : <button type="button" className="quote-button-secondary w-full" disabled><Download size={16} /> Download PDF</button>}</div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" className="quote-text-button" disabled={!canDownload} onClick={() => void preview()}><Eye size={15} /> Print</button>{canDownload ? <a className="quote-text-button" href={`/api/skyline/quotes/${id}/export`}><FileSpreadsheet size={15} /> Excel</a> : <button type="button" className="quote-text-button" disabled><FileSpreadsheet size={15} /> Excel</button>}</div>
+        {canDownload && data.systemCode !== 'SKY-TILE-PRODUCT' && <a className="quote-text-button text-xs" href={`/api/skyline/quotes/${id}/costing`}>Internal costing workbook (costs &amp; markups)</a>}
+        <p className="text-xs leading-relaxed text-slate-500">{id && !dirty ? 'Downloads use the saved quotation.' : 'Save your changes before downloading.'} Customer PDF and Excel use the Al Namariq quotation format. Quantities remain fractional.</p>
+      </aside>
+    </form>
+    {previewUrl && <div className="fixed inset-0 z-50 flex flex-col bg-white" role="dialog" aria-modal="true" aria-label="Quotation print preview"><div className="flex justify-between gap-3 border-b p-4"><h2 className="font-semibold">Print preview · {data.quoteNumber}</h2><button type="button" className="quote-button-secondary" onClick={() => setPreviewUrl('')}>Close preview</button></div><iframe className="min-h-0 flex-1" src={previewUrl} title="SKYLINE quotation PDF print preview" /></div>}
+  </div>;
+}

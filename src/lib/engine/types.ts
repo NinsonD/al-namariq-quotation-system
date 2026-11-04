@@ -46,6 +46,13 @@ export interface CalculationResult {
 }
 
 export interface QuoteMetaData {
+  vatPercent?: number;
+  showSystemOnQuote?: boolean;
+  brand?: 'KNAUF' | 'SKYLINE' | 'GYPSEMNA' | 'INSULATION';
+  terms?: string[];
+  details?: string[];
+  projectDetails?: { label: string; value: string }[];
+  technicalDetails?: { label: string; value: string }[];
   id?: string;
   quoteNumber: string;
   projectName: string;
