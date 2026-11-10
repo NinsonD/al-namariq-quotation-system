@@ -15,7 +15,9 @@ export async function POST(req: NextRequest) {
   const user = await requireApiUser(req); if (user instanceof NextResponse) return user;
   if (!canCreateQuote(user.role)) return NextResponse.json({ error: 'Your account cannot create quotations.' }, { status: 403 });
   try {
-    const { record } = prepareInsulationQuote({ ...await req.json(), quoteNumber: 'Assigned on save' }, user.role);
+    const body=await req.json();
+    if(!['DRAFT','ISSUED'].includes(body.status))return NextResponse.json({error:'Save as Draft or issue this version.'},{status:400});
+    const { record } = prepareInsulationQuote({ ...body, quoteNumber: 'Assigned on save',revisionNumber:0,revisionOf:'' }, user.role);
     const quote = await quoteTransaction(async tx => {
       const serialNumber = await allocateSerial(tx, 'INS');
       const payload = { ...JSON.parse(record.payload), quoteNumber: serialNumber };
