@@ -5,7 +5,7 @@ import { quoteTransaction } from '@/lib/quotation/register';
 import { changeIssuedStatus } from '@/lib/insulation/status';
 import prisma from '@/lib/db';
 
-const statusSchema=z.object({status:z.enum(['ISSUED','APPROVED','REVISED','CANCELLED'])}).strict();
+const statusSchema=z.object({status:z.enum(['DRAFT','ISSUED','APPROVED','REVISED','CANCELLED'])}).strict();
 export async function PATCH(req:NextRequest,{params}:{params:Promise<{id:string}>}) {
  const user=await requireApiUser(req);if(user instanceof NextResponse)return user;
  if(user.role!=='ADMIN')return NextResponse.json({error:'Only administrators can change an issued quotation status.'},{status:403});

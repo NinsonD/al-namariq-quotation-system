@@ -14,6 +14,9 @@ async function main(){
  assert.equal(updated.status,'APPROVED');const before=JSON.parse(original.payload),after=JSON.parse(updated.payload);assert.deepEqual(after,{...before,status:'APPROVED'});
  const registry=await prisma.quotationRegister.findUniqueOrThrow({where:{brand_sourceId:{brand:'INS',sourceId:original.id}},include:{events:true}});assert.equal(registry.status,'APPROVED');assert.equal(registry.events.at(-1)?.action,'STATUS_CHANGED');
  assert.equal(await quoteTransaction(tx=>changeIssuedStatus(tx,original,'CANCELLED',actor)),false);
+ assert.equal(await quoteTransaction(tx=>changeIssuedStatus(tx,updated,'DRAFT',actor)),true);
+ const reopened=await prisma.insulationQuotation.findUniqueOrThrow({where:{id:original.id}});assert.equal(reopened.status,'DRAFT');assert.deepEqual(JSON.parse(reopened.payload),{...before,status:'DRAFT'});
+ const events=await prisma.quotationEvent.findMany({where:{registerId:registry.id},orderBy:{createdAt:'asc'}});assert.equal(events.filter(e=>e.action==='STATUS_CHANGED').length,2);
  await assert.rejects(()=>quoteTransaction(tx=>changeIssuedStatus(tx,{...updated,status:'DRAFT'},'CANCELLED',actor)),/Issue the draft/);
  console.log('Issued status update, immutable content, audit event and stale-write protection passed.');
 }main().finally(()=>prisma.$disconnect());
