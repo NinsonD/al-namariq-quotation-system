@@ -9,7 +9,7 @@ export const skylineItemSchema = z.object({
   remarks: z.string().trim().max(300), quantityKind: z.enum(quantityKinds),
   factor: nonnegative, dim1: positive, dim2: positive,
   calculationUnit: z.string().trim().min(1).max(20), unit: z.string().trim().min(1).max(30),
-  sellingPrice: nonnegative.nullable().optional(), cost: nonnegative, markupPercent: z.number().finite().min(0).max(1000), manualQuantity: nonnegative,
+  sellingPrice: nonnegative.nullable().optional(), cost: nonnegative, markupPercent: z.number().finite().min(0).max(1000), manualQuantity: nonnegative, quantityOverride: nonnegative.optional(),
 });
 export const skylineInputSchema = z.object({
   systemCode: z.enum(['SKY-RGLW-045', 'SKY-MRH2-045', 'SKY-TILE-PRODUCT']),
@@ -68,7 +68,7 @@ export function calculateSkyline(input: SkylineInput) {
       case 'manual': rawQuantity = item.manualQuantity; break;
       default: rawQuantity = data.area * item.factor;
     }
-    const quantity = rawQuantity / (item.dim1 * item.dim2);
+    const quantity = item.quantityOverride ?? rawQuantity / (item.dim1 * item.dim2);
     const unitPrice = item.sellingPrice === null ? 0 : (item.sellingPrice ?? item.cost * (1 + item.markupPercent / 100));
     const total = quantity * unitPrice;
     if (![rawQuantity, quantity, unitPrice, total].every(Number.isFinite) || total > 1e12) throw new Error('Material quantities or prices are too large.');
@@ -88,6 +88,6 @@ export function validUntil(data: Pick<SkylineQuote, 'date' | 'validityDays'>) {
 export function validateSkylineQuote(value: unknown) {
   const data = skylineQuoteSchema.parse(value);
   const calculation = calculateSkyline(data);
-  if (['ISSUED', 'APPROVED'].includes(data.status) && calculation.items.some(item => item.rawQuantity > 0 && item.unitPrice <= 0)) throw new Error('Enter a selling price for every material before issuing or approving.');
+  if (['ISSUED', 'APPROVED'].includes(data.status) && calculation.items.some(item => item.quantity > 0 && item.unitPrice <= 0)) throw new Error('Enter a selling price for every material before issuing or approving.');
   return { data, calculation };
 }

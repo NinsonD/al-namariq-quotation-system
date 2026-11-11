@@ -36,6 +36,10 @@ assert.notEqual(changed.items[3].quantity, changed.items[4].quantity, 'same prod
 const custom = { ...input.items[0], id: 'custom', quantityKind: 'manual' as const, manualQuantity: 21, dim1: 1, dim2: 3 };
 const extended = calculateSkyline({ ...input, items: [...input.items, custom] });
 close(extended.items.at(-1)!.quantity, 7, 'manual material packs');
+const overridden = calculateSkyline({ ...input, items: input.items.map((item, i) => i === 0 ? { ...item, quantityOverride: 5 } : item) });
+close(overridden.items[0].quantity, 5, 'single item quantity override');
+close(overridden.items[0].total, 5 * overridden.items[0].unitPrice, 'overridden line total');
+close(overridden.items[1].quantity, changed.items[1].quantity, 'other item unchanged');
 for (const patch of [{ area: 0 }, { width: 0 }, { mainCentres: 0 }, { drop: -1 }, { area: NaN }]) assert.equal(skylineInputSchema.safeParse({ ...input, ...patch }).success, false);
 assert.throws(() => calculateSkyline({ ...input, items: input.items.map((item, i) => i === 0 ? { ...item, dim2: 0 } : item) }));
 assert.throws(() => calculateSkyline({ ...input, items: input.items.filter(item => item.id !== 'row-21') }));

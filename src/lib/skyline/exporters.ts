@@ -40,14 +40,14 @@ export async function skylineCostingExcel(data: SkylineQuote) {
     const formulas = {
       area: `D12*E${row}`, main: `(D7/N8)*D6*E${row}`, furring: `(D6/N9)*D7*E${row}`,
       suspension: `(D7/N8)*(D6/N7)*D8*E${row}`, perimeter: `(D6+D7)*2*E${row}`,
-      hangers: `(D7/N8)*(D6/N7)*E${row}`, hammer: `(J${wallRow}*H${wallRow})/N10*E${row}`,
+      hangers: `(D7/N8)*(D6/N7)*E${row}`, hammer: `(F${wallRow}/G${wallRow})/N10*E${row}`,
       manual: `${item.manualQuantity}`,
     };
     sheet.mergeCells(`B${row}:C${row}`);
     set(`A${row}`, index + 1); set(`B${row}`, item.productName); set(`D${row}`, item.remarks); set(`E${row}`, item.factor);
     set(`F${row}`, { formula: formulas[item.quantityKind], result: item.rawQuantity });
     set(`G${row}`, item.dim1); set(`H${row}`, item.dim2); set(`I${row}`, item.calculationUnit);
-    set(`J${row}`, { formula: `F${row}/(G${row}*H${row})`, result: item.quantity }); set(`K${row}`, item.unit);
+    set(`J${row}`, item.quantityOverride !== undefined ? item.quantityOverride : { formula: `F${row}/(G${row}*H${row})`, result: item.quantity }); set(`K${row}`, item.unit);
     set(`L${row}`, { formula: `P${row}*(1+Q${row})`, result: item.unitPrice });
     set(`M${row}`, { formula: `L${row}*J${row}`, result: item.total });
     set(`P${row}`, item.cost); set(`Q${row}`, item.markupPercent / 100);
