@@ -1,0 +1,386 @@
+
+{# ==========================================================
+   PUMP ERP - DELIVERY NOTE
+   ERPNext v15 | Dot-matrix friendly | No prices or VAT
+   A4 | Reserved letterhead | Repeating signatures
+   ========================================================== #}
+
+{# ---------- Invoice number lookup ---------- #}
+{% set invoice_numbers = [] %}
+{% set sii_meta = frappe.get_meta("Sales Invoice Item") %}
+{% set dni_meta = frappe.get_meta("Delivery Note Item") %}
+
+{# Method 1: direct invoice reference on DN Item #}
+{% if dni_meta.has_field("against_sales_invoice") %}
+    {% for item in doc.items %}
+        {% if item.against_sales_invoice %}
+            {% set inv_status = frappe.db.get_value(
+                "Sales Invoice",
+                item.against_sales_invoice,
+                "docstatus"
+            ) %}
+            {% if inv_status == 1 and item.against_sales_invoice not in invoice_numbers %}
+                {% set _ = invoice_numbers.append(item.against_sales_invoice) %}
+            {% endif %}
+        {% endif %}
+    {% endfor %}
+{% endif %}
+
+{# Method 2: Sales Invoice Item.delivery_note #}
+{% if not invoice_numbers and sii_meta.has_field("delivery_note") %}
+    {% set invoice_rows = frappe.get_all(
+        "Sales Invoice Item",
+        filters={"delivery_note": doc.name},
+        fields=["parent"],
+        order_by="parent asc"
+    ) %}
+    {% for row in invoice_rows %}
+        {% set inv_status = frappe.db.get_value(
+            "Sales Invoice",
+            row.parent,
+            "docstatus"
+        ) %}
+        {% if inv_status == 1 and row.parent not in invoice_numbers %}
+            {% set _ = invoice_numbers.append(row.parent) %}
+        {% endif %}
+    {% endfor %}
+{% endif %}
+
+{# Method 3: Sales Invoice Item.dn_detail #}
+{% if not invoice_numbers and sii_meta.has_field("dn_detail") %}
+    {% for item in doc.items %}
+        {% set invoice_rows = frappe.get_all(
+            "Sales Invoice Item",
+            filters={"dn_detail": item.name},
+            fields=["parent"],
+            order_by="parent asc"
+        ) %}
+        {% for row in invoice_rows %}
+            {% set inv_status = frappe.db.get_value(
+                "Sales Invoice",
+                row.parent,
+                "docstatus"
+            ) %}
+            {% if inv_status == 1 and row.parent not in invoice_numbers %}
+                {% set _ = invoice_numbers.append(row.parent) %}
+            {% endif %}
+        {% endfor %}
+    {% endfor %}
+{% endif %}
+
+{# ---------- Display values ---------- #}
+{% set customer_name = doc.customer_name or doc.customer or "" %}
+{% set dn_date = frappe.utils.formatdate(doc.posting_date, "dd-MM-yyyy") if doc.posting_date else "" %}
+{% set invoice_display = invoice_numbers | join(", ") if invoice_numbers else "—" %}
+{% set lpo_number = doc.po_no or "—" %}
+{% set warehouse_display = doc.set_warehouse or "" %}
+{% set phone_display = doc.contact_mobile or doc.contact_phone or "" %}
+{% set fax_display = doc.fax or "" %}
+{% set owner_display = frappe.db.get_value("User", doc.owner, "full_name") or doc.owner or "" %}
+
+<style>
+/* ---------- A4 PAGE SETTINGS ---------- */
+@page {
+    size: A4;
+    margin: 25mm 7mm 35mm 7mm;
+}
+
+.print-format {
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 11px !important;
+    font-weight: bold !important;
+    color: #000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.print-format * {
+    box-sizing: border-box;
+    color: #000 !important;
+}
+
+/* ---------- TITLE ---------- */
+.dn-title {
+    text-align: center;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    margin: 0 0 10px 0;
+    padding: 0;
+}
+
+/* ---------- DOCUMENT HEADER ---------- */
+.dn-header {
+    width: 100%;
+    border: 2px solid #000;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 0 0 12px 0;
+}
+
+.dn-header td {
+    vertical-align: top;
+    padding: 7px 8px;
+}
+
+.dn-left {
+    width: 58%;
+}
+
+.dn-right {
+    width: 42%;
+}
+
+.dn-info-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.dn-info-table td {
+    border: none !important;
+    padding: 3px 2px !important;
+    vertical-align: top;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.dn-label {
+    width: 105px;
+    white-space: nowrap;
+    font-weight: 900;
+}
+
+.dn-value {
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- ITEM TABLE ---------- */
+.dn-items {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 0;
+}
+
+.dn-items thead {
+    display: table-header-group;
+}
+
+.dn-items th {
+    border-top: 2px solid #000;
+    border-bottom: 2px solid #000;
+    padding: 7px 4px;
+    text-align: left;
+    font-weight: 900;
+    vertical-align: middle;
+}
+
+.dn-items td {
+    border-bottom: 1px solid #000;
+    padding: 8px 4px;
+    vertical-align: top;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.dn-items tbody tr {
+    page-break-inside: avoid;
+}
+
+.dn-items .center {
+    text-align: center;
+}
+
+.dn-items .right {
+    text-align: right;
+}
+
+.dn-items .col-sno {
+    width: 7%;
+}
+
+.dn-items .col-part {
+    width: 20%;
+}
+
+.dn-items .col-desc {
+    width: 43%;
+}
+
+.dn-items .col-uom {
+    width: 15%;
+}
+
+.dn-items .col-qty {
+    width: 15%;
+}
+
+/* ---------- REPEATING SIGNATURE FOOTER ---------- */
+.dn-signatures {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 0;
+    page-break-inside: avoid;
+}
+
+.dn-signatures td {
+    width: 50%;
+    vertical-align: top;
+    padding: 0 10px;
+}
+
+.dn-receiver {
+    min-height: 24px;
+    margin-bottom: 28px;
+}
+
+.dn-signature-line {
+    border-top: 2px solid #000;
+    padding-top: 6px;
+    min-height: 22px;
+}
+
+.dn-align-right {
+    text-align: right;
+}
+
+/* ---------- PRINT SETTINGS ---------- */
+@media print {
+    .print-format {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .dn-header {
+        page-break-inside: avoid;
+    }
+
+    .dn-items thead {
+        display: table-header-group;
+    }
+
+    .dn-items tbody tr {
+        page-break-inside: avoid;
+    }
+
+    .dn-signatures {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        page-break-inside: avoid;
+    }
+}
+</style>
+
+<div class="dn-title">DELIVERY NOTE</div>
+
+<table class="dn-header">
+    <tr>
+        <td class="dn-left">
+            <table class="dn-info-table">
+                <tr>
+                    <td class="dn-label">Customer:</td>
+                    <td class="dn-value">{{ customer_name }}</td>
+                </tr>
+                <tr>
+                    <td class="dn-label">Address:</td>
+                    <td class="dn-value">
+                        {% if doc.address_display %}
+                            {{ doc.address_display | striptags | replace("\n", ", ") }}
+                        {% elif doc.shipping_address_name %}
+                            {{ doc.shipping_address_name }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <td class="dn-label">Tel:</td>
+                    <td class="dn-value">{{ phone_display or "—" }}</td>
+                </tr>
+                <tr>
+                    <td class="dn-label">Fax:</td>
+                    <td class="dn-value">{{ fax_display or "—" }}</td>
+                </tr>
+                <tr>
+                    <td class="dn-label">Warehouse:</td>
+                    <td class="dn-value">{{ warehouse_display or "—" }}</td>
+                </tr>
+            </table>
+        </td>
+
+        <td class="dn-right">
+            <table class="dn-info-table">
+                <tr>
+                    <td class="dn-label">DN No:</td>
+                    <td class="dn-value">{{ doc.name }}</td>
+                </tr>
+                <tr>
+                    <td class="dn-label">Date:</td>
+                    <td class="dn-value">{{ dn_date }}</td>
+                </tr>
+                <tr>
+                    <td class="dn-label">Invoice No:</td>
+                    <td class="dn-value">{{ invoice_display }}</td>
+                </tr>
+                <tr>
+                    <td class="dn-label">LPO No:</td>
+                    <td class="dn-value">{{ lpo_number }}</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+<table class="dn-items">
+    <thead>
+        <tr>
+            <th class="col-sno center">S.No</th>
+            <th class="col-part">Part Number</th>
+            <th class="col-desc">Description</th>
+            <th class="col-uom center">Units</th>
+            <th class="col-qty right">Qty</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in doc.items %}
+        <tr>
+            <td class="center">{{ loop.index }}</td>
+            <td>{{ item.item_code or "" }}</td>
+            <td>
+                {{ item.description | striptags | replace("\n", " ") if item.description else (item.item_name or "") }}
+            </td>
+            <td class="center">{{ item.uom or item.stock_uom or "" }}</td>
+            <td class="right">{{ item.get_formatted("qty") }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!-- REPEATING SIGNATURE AREA -->
+<table class="dn-signatures">
+    <tr>
+        <td>
+            <div class="dn-receiver">
+                Receiver's Name:
+            </div>
+            <div class="dn-signature-line">
+                Receiver's Signature
+            </div>
+        </td>
+        <td class="dn-align-right">
+            <div class="dn-receiver">
+                {{ owner_display }}
+            </div>
+            <div class="dn-signature-line">
+                Authorized Signature
+            </div>
+        </td>
+    </tr>
+</table>

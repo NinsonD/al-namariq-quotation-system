@@ -39,7 +39,7 @@ export default function LoginPage() {
     <section className="login-intro" aria-label="Al Namariq quotation workspace">
       <div className="login-brand"><Image src="/logo/logo.png" alt="Al Namariq" width={96} height={64} priority/><p>AL NAMARIQ<br/>QUOTATION WORKSPACE</p></div>
       <h2>Know the system.<br/>Prepare the quotation.</h2>
-      <p className="login-description">Choose KNAUF, GYPSEMNA or SKYLINE and open the right workspace for your quotation.</p>
+      <p className="login-description">Choose KNAUF, GYPSEMNA, SKYLINE or INSULATION and open the right workspace for your quotation.</p>
       <div className="login-brands" aria-label="Quotation divisions">{(['knauf', 'gypsemna', 'skyline', 'insulation'] as const).map(brand => <div key={brand}><BrandLogo brand={brand} /><span>{brand.toUpperCase()}</span></div>)}</div>
     </section>
     <section className="login-form-area" aria-labelledby="login-heading">
