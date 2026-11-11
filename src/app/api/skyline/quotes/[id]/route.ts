@@ -21,7 +21,10 @@ export async function PATCH(req: NextRequest, { params }: Context) {
     const id = (await params).id;
     const previous = await prisma.skylineQuotation.findUnique({ where: { id } });
     if (!previous) return NextResponse.json({ error: 'Quotation not found.' }, { status: 404 });
-    const { record } = prepareSkylineQuote({ ...await req.json(), quoteNumber: previous.quoteNumber }, user.role, skylineQuoteSchema.parse(JSON.parse(previous.payload)));
+    if (previous.status !== 'DRAFT') return NextResponse.json({ error: 'Issued quotations are read-only. Create a revision to make changes.' }, { status: 409 });
+    const body = await req.json();
+    if (!['DRAFT', 'ISSUED'].includes(body.status)) return NextResponse.json({error:'Save as Draft or issue this version.'},{status:400});
+    const { record } = prepareSkylineQuote({ ...body, quoteNumber: previous.quoteNumber, revision: JSON.parse(previous.payload).revision }, user.role, skylineQuoteSchema.parse(JSON.parse(previous.payload)));
     const updated = await quoteTransaction(async tx => {
       const changed = await tx.skylineQuotation.updateMany({ where: { id, updatedAt: previous.updatedAt }, data: record });
       if (!changed.count) return false;
@@ -37,10 +40,13 @@ export async function PATCH(req: NextRequest, { params }: Context) {
 export async function DELETE(req: NextRequest, { params }: Context) {
   const user = await requireApiUser(req); if (user instanceof NextResponse) return user;
   if (!canDeleteQuote(user.role)) return NextResponse.json({ error: 'Only administrators can delete quotations.' }, { status: 403 });
-  await quoteTransaction(async tx => {
+  const deleted = await quoteTransaction(async tx => {
     const id = (await params).id;
     const quote = await tx.skylineQuotation.findUnique({ where: { id } });
+    if (quote && quote.status !== 'DRAFT') return false;
     if (quote) { await recordQuotation(tx, skylineSnapshot(quote), user, 'DELETED'); await tx.skylineQuotation.delete({ where: { id } }); }
+    return true;
   });
+  if (!deleted) return NextResponse.json({error:'Issued versions cannot be deleted.'},{status:409});
   return new NextResponse(null, { status: 204 });
 }
