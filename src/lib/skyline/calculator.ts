@@ -9,7 +9,7 @@ export const skylineItemSchema = z.object({
   remarks: z.string().trim().max(300), quantityKind: z.enum(quantityKinds),
   factor: nonnegative, dim1: positive, dim2: positive,
   calculationUnit: z.string().trim().min(1).max(20), unit: z.string().trim().min(1).max(30),
-  sellingPrice: nonnegative.optional(), cost: nonnegative, markupPercent: z.number().finite().min(0).max(1000), manualQuantity: nonnegative,
+  sellingPrice: nonnegative.nullable().optional(), cost: nonnegative, markupPercent: z.number().finite().min(0).max(1000), manualQuantity: nonnegative,
 });
 export const skylineInputSchema = z.object({
   systemCode: z.enum(['SKY-RGLW-045', 'SKY-MRH2-045', 'SKY-TILE-PRODUCT']),
@@ -21,7 +21,7 @@ export const skylineQuoteSchema = skylineInputSchema.extend({
   showSystemOnQuote: z.boolean().optional(),
   vatPercent: z.number().finite().min(0).max(100).default(0),
   quoteNumber: z.string().trim().min(1).max(100), projectName: z.string().trim().max(300),
-  clientName: z.string().trim().min(1).max(300), projectCode: z.string().trim().max(100),
+  clientName: z.string().trim().max(300), projectCode: z.string().trim().max(100),
   revision: z.string().trim().max(30), supplier: z.string().trim().max(150), brandName: z.string().trim().max(150).default(''),
   date: z.iso.date(), validityDays: z.number().int().min(0).max(365),
   salesman: z.string().trim().max(150), paymentTerms: z.string().trim().max(2000),
@@ -69,7 +69,7 @@ export function calculateSkyline(input: SkylineInput) {
       default: rawQuantity = data.area * item.factor;
     }
     const quantity = rawQuantity / (item.dim1 * item.dim2);
-    const unitPrice = item.sellingPrice ?? item.cost * (1 + item.markupPercent / 100);
+    const unitPrice = item.sellingPrice === null ? 0 : (item.sellingPrice ?? item.cost * (1 + item.markupPercent / 100));
     const total = quantity * unitPrice;
     if (![rawQuantity, quantity, unitPrice, total].every(Number.isFinite) || total > 1e12) throw new Error('Material quantities or prices are too large.');
     return { ...item, rawQuantity, quantity, unitPrice, total, totalCost: quantity * item.cost };

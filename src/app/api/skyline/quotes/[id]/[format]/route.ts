@@ -13,6 +13,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const quote = await prisma.skylineQuotation.findUnique({ where: { id } });
   if (!quote) return NextResponse.json({ error: 'Quotation not found.' }, { status: 404 });
   const data = skylineQuoteSchema.parse(JSON.parse(quote.payload));
+  if (data.items.some(item => item.sellingPrice === null)) return NextResponse.json({ error: 'Enter all prices before exporting this quotation.' }, { status: 409 });
   if (format === 'costing' && data.systemCode === 'SKY-TILE-PRODUCT') return NextResponse.json({ error: 'Costing is not available for rate-only quotations.' }, { status: 404 });
   const filename = data.quoteNumber.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 100);
   const bytes = format === 'pdf' ? await skylinePdf(data) : format === 'costing' ? await skylineCostingExcel(data) : await skylineExcel(data);
