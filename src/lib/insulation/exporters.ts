@@ -2,12 +2,12 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import ExcelJS from 'exceljs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { calculateInsulation, itemDescription, unitLabels, type InsulationQuote } from './calculator';
+import { calculateInsulation, insulationTerms, itemDescription, unitLabels, type InsulationQuote } from './calculator';
 import { amountInWords } from './words';
 const money=(n:number)=>n.toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const date=(value:string)=>{const [y,m,d]=value.split('-');return `${d}-${m}-${y}`;};
 function validUntil(q:InsulationQuote){const d=new Date(`${q.date}T00:00:00Z`);d.setUTCDate(d.getUTCDate()+q.validityDays);return d.toISOString().slice(0,10);}
-function terms(q:InsulationQuote){return [q.paymentTerms.trim()?`Payment: ${q.paymentTerms}`:'',q.delivery.trim()?`Delivery: ${q.delivery}`:'',q.validityTerms.trim()?`Additional validity terms: ${q.validityTerms}`:'',q.stockNote.trim(),q.packagingTerms.trim()].filter(Boolean);}
+const terms = insulationTerms;
 export async function insulationPdf(input:InsulationQuote){
  const r=calculateInsulation(input),q=r.data;const doc=await PDFDocument.create();const font=await doc.embedFont(StandardFonts.Helvetica);const bold=await doc.embedFont(StandardFonts.HelveticaBold);const logo=await doc.embedPng(await readFile(path.join(process.cwd(),'public/logo/logo.png')));
  const blue=rgb(0,0.282,0.557),orange=rgb(0.973,0.424,0.161),ink=rgb(0.09,0.13,0.19),grey=rgb(0.4,0.45,0.5),border=rgb(0.81,0.84,0.88);const W=595.28,H=841.89,M=36,C=W-2*M;
