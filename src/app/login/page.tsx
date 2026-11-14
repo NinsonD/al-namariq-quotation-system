@@ -9,6 +9,7 @@ import BrandLogo from '@/components/brands/BrandLogo';
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
+  const [rememberDevice, setRememberDevice] = useState(false);
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false), [loading, setLoading] = useState(false), [error, setError] = useState('');
   const [localShortcut, setLocalShortcut] = useState(false);
@@ -30,7 +31,7 @@ export default function LoginPage() {
     event.preventDefault(); if (loading) return;
     setLoading(true); setError('');
     try {
-      const result = await login(email, password);
+      const result = await login(email, password, rememberDevice);
       if (result.success) { setPassword(''); router.replace(result.mustChangePassword ? '/account/password' : '/'); router.refresh(); }
       else setError(result.error || 'Check your email and password, then try again.');
     } finally { setLoading(false); }
@@ -47,6 +48,7 @@ export default function LoginPage() {
       <form className="login-form" onSubmit={submit}><fieldset disabled={loading}>
         <div><label className="quote-label" htmlFor="login-email">Email address</label><input id="login-email" className="quote-input" type="email" name="email" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} required value={email} onChange={e=>setEmail(e.target.value)}/></div>
         <div><label className="quote-label" htmlFor="login-password">Password</label><div className="login-password-field"><input id="login-password" className="quote-input" type={showPassword?'text':'password'} name="password" autoComplete="current-password" maxLength={256} required value={password} onChange={e=>setPassword(e.target.value)}/><button className="login-password-toggle" type="button" aria-label={showPassword?'Hide password':'Show password'} aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></div></div>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rememberDevice} onChange={e=>setRememberDevice(e.target.checked)} />Remember this device for 30 days</label>
         {error&&<p role="alert" className="login-error">{error}</p>}
         <button className="login-submit" type="submit" aria-busy={loading}>{loading?<><Loader2 size={17} className="animate-spin"/>Signing in…</>:<>Sign in<ArrowRight size={17}/></>}</button>
       </fieldset></form>

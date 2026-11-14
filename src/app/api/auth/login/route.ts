@@ -5,7 +5,7 @@ import { hashPasswordAsync, passwordNeedsRehash, verifyPasswordAsync } from '@/l
 import { setAuthCookie } from '@/lib/auth/session';
 import { checkOrigin, limitAttempts } from '@/lib/auth/security';
 import { ROLE_CONFIG, UserRole } from '@/lib/auth/permissions';
-const credentials = z.object({ email: z.string().trim().email().max(254).transform(s => s.toLowerCase()), password: z.string().min(1).max(256) });
+const credentials = z.object({ email: z.string().trim().email().max(254).transform(s => s.toLowerCase()), password: z.string().min(1).max(256), rememberDevice: z.boolean().default(false) });
 // A valid current-format hash ensures unknown accounts also perform password verification.
 const DUMMY_HASH = 'pbkdf2-sha512$220000$00000000000000000000000000000000$' + '0'.repeat(128);
 export async function POST(req: NextRequest) {
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     }
     const authUser = { id: user.id, email: user.email, name: user.name, role: user.role as UserRole, avatarUrl: user.avatarUrl, mustChangePassword: user.mustChangePassword };
     const response = NextResponse.json({ success: true, user: authUser, mustChangePassword: user.mustChangePassword });
-    await setAuthCookie(response, authUser, user.sessionVersion);
+    await setAuthCookie(response, authUser, user.sessionVersion, parsed.data.rememberDevice && !user.mustChangePassword);
     return response;
   } catch (error) {
     return NextResponse.json({ error: error instanceof SyntaxError ? 'Enter a valid email and password.' : 'Login is temporarily unavailable. Please try again.' }, { status: error instanceof SyntaxError ? 400 : 503 });

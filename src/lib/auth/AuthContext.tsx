@@ -17,7 +17,7 @@ interface AuthContextType {
     canManageUsers: boolean;
   } | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string; mustChangePassword?: boolean }>;
+  login: (email: string, password: string, rememberDevice?: boolean) => Promise<{ success: boolean; error?: string; mustChangePassword?: boolean }>;
   logout: () => Promise<void>;
 }
 
@@ -59,12 +59,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }).catch(() => {}).finally(() => setIsLoading(false));
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, rememberDevice?: boolean) => {
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, rememberDevice }),
       });
       const data = await res.json();
       if (!res.ok) {
