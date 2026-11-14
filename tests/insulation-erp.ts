@@ -9,6 +9,7 @@ const projectOnly=calculateInsulation({...q,clientName:'',projectName:'Project q
 const oldQuote=JSON.parse(JSON.stringify(q));delete oldQuote.termTitles;
 assert.deepEqual(insulationSchema.parse(oldQuote).termTitles,defaultInsulationQuote().termTitles);
 const custom={...q,termTitles:{...q.termTitles},validityTerms:'Thirty days'};
+custom.pricesTerms='Delivered to your yard.';
 for(const {key} of insulationTermFields) custom.termTitles[key]=`Custom ${key}`;
 const reopened=insulationSchema.parse(JSON.parse(JSON.stringify(calculateInsulation(custom).data)));
 for(const {key} of insulationTermFields){assert.equal(reopened.termTitles[key],custom.termTitles[key]);assert.ok(insulationTerms(reopened).includes(`Custom ${key}: ${custom[key]}`));}
