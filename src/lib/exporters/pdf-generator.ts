@@ -253,12 +253,12 @@ export async function generateAlNamariqPDF(
 
     const headers = [
       'S.No.',
-      'MATERIAL DESCRIPTION & SPECIFICATION',
+      'DESCRIPTION',
       'REQ / M²',
       'UNIT',
-      'TOTAL QTY',
+      'QTY',
       'RATE (AED)',
-      'TOTAL (AED)',
+      'AMOUNT (AED)',
     ];
 
     headers.forEach((h, i) => {

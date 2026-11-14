@@ -125,13 +125,13 @@ export async function generateAlNamariqExcel(
   // Table Headers
   // Table Headers styled in Al Namariq Corporate Blue
   const headerRow = 13;
-  ws.getCell(`A${headerRow}`).value = 'PRODUCT NAME';
+  ws.getCell(`A${headerRow}`).value = 'DESCRIPTION';
   if (system.code === 'SKY-TILE-PRODUCT') ws.mergeCells(`A${headerRow}:F${headerRow}`);
-  else ws.getCell(`F${headerRow}`).value = 'MATERIAL REQUIREMENT FOR 1 m²';
+  else ws.getCell(`F${headerRow}`).value = 'REQ / m²';
   ws.getCell(`G${headerRow}`).value = 'UNIT';
-  ws.getCell(`H${headerRow}`).value = 'TOTAL PROJECT QTY.';
-  ws.getCell(`I${headerRow}`).value = 'UNIT PRICE (AED)';
-  ws.getCell(`J${headerRow}`).value = 'TOTAL PRICE (AED)';
+  ws.getCell(`H${headerRow}`).value = 'QTY';
+  ws.getCell(`I${headerRow}`).value = 'RATE (AED)';
+  ws.getCell(`J${headerRow}`).value = 'AMOUNT (AED)';
 
   ['A', 'F', 'G', 'H', 'I', 'J'].forEach((col) => {
     const c = ws.getCell(`${col}${headerRow}`);
