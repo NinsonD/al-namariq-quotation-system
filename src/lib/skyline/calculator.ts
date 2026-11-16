@@ -17,7 +17,10 @@ export const skylineInputSchema = z.object({
   hangerCentres: positive, mainCentres: positive, furringCentres: positive, screwCentres: positive,
   items: z.array(skylineItemSchema).min(1).max(100).refine(items => new Set(items.map(i => i.id)).size === items.length, 'Material IDs must be unique.'),
 });
+export const skylineTermFields = [{key:'pricesTerms',label:'Prices'},{key:'delivery',label:'Delivery'},{key:'validityTerms',label:'Validity'},{key:'paymentTerms',label:'Payment'},{key:'stockNote',label:'Stock availability note'},{key:'packagingTerms',label:'Packaging and sizing'}] as const;
+const skylineTermTitles = z.object({pricesTerms:z.string().trim().max(300).default('Prices'),delivery:z.string().trim().max(300).default('Delivery'),validityTerms:z.string().trim().max(300).default('Validity'),paymentTerms:z.string().trim().max(300).default('Payment'),stockNote:z.string().trim().max(300).default('Stock availability note'),packagingTerms:z.string().trim().max(300).default('Packaging and sizing')});
 export const skylineQuoteSchema = skylineInputSchema.extend({
+  pricesTerms:z.string().trim().max(300).default(''),termTitles:skylineTermTitles.default(()=>skylineTermTitles.parse({})),
   showSystemOnQuote: z.boolean().optional(),
   companyName: z.string().trim().max(300).default(''), contactPerson: z.string().trim().max(300).default(''), contactPhone: z.string().trim().max(300).default(''), contactEmail: z.string().trim().max(300).default(''), introduction: z.string().trim().max(300).default(''), delivery: z.string().trim().max(300).default(''), validityTerms: z.string().trim().max(300).default(''), stockNote: z.string().trim().max(300).default(''), packagingTerms: z.string().trim().max(300).default(''), roundTotal: z.boolean().default(false),
   vatPercent: z.number().finite().min(0).max(100).default(0),
@@ -38,7 +41,7 @@ export const SKYLINE_NOTE = 'Material breakdown quantities are indicative only. 
 export function defaultSkylineQuote(code: SkylineQuote['systemCode'] = 'SKY-RGLW-045'): SkylineQuote {
   const template = templates.find(t => t.code === code)!;
   return {
-    systemCode: code, area: template.defaultArea, width: 5, drop: 0.6,
+    pricesTerms:'',termTitles:skylineTermTitles.parse({}),systemCode: code, area: template.defaultArea, width: 5, drop: 0.6,
     hangerCentres: 0.9, mainCentres: 0.9, furringCentres: 0.6, screwCentres: 0.6,
     items: template.items.map(item => ({ ...item, quantityKind: item.quantityKind as SkylineItem['quantityKind'] })),
     showSystemOnQuote: code !== 'SKY-TILE-PRODUCT', companyName:'', contactPerson:'', contactPhone:'', contactEmail:'', introduction:'', delivery:'', validityTerms:'', stockNote:'', packagingTerms:'', roundTotal:false, vatPercent: 5, quoteNumber: '', projectName: '', clientName: '', projectCode: '', revision: '0',
@@ -92,3 +95,5 @@ export function validateSkylineQuote(value: unknown) {
   if (['ISSUED', 'APPROVED'].includes(data.status) && calculation.items.some(item => item.quantity > 0 && item.unitPrice <= 0)) throw new Error('Enter a selling price for every material before issuing or approving.');
   return { data, calculation };
 }
+
+export function skylineTerms(q:SkylineQuote){return skylineTermFields.flatMap(({key})=>{const value=q[key].trim();const title=q.termTitles[key].trim();return value?[title?`${title}: ${value}`:value]:[];});}
