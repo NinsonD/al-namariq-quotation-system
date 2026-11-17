@@ -6,9 +6,9 @@ import { calculateSkyline, SkylineItem } from '@/lib/skyline/calculator';
 const qty = (n: number) => n.toLocaleString('en-AE', { maximumFractionDigits: 4 });
 const money = (n: number) => n.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export default function SkylineMaterialGrid({ items, calculation, editable, busy, onUpdate, onRemove, onAdd, onReset }: {
+export default function SkylineMaterialGrid({ items, calculation, editable, busy, onUpdate, onRemove, onDuplicate, onAdd, onReset }: {
   items: SkylineItem[]; calculation: ReturnType<typeof calculateSkyline> | null; editable: boolean; busy: boolean;
-  onUpdate: (index: number, patch: Partial<SkylineItem>) => void; onRemove: (index: number) => void; onAdd: () => void; onReset: () => void;
+  onUpdate: (index: number, patch: Partial<SkylineItem>) => void; onRemove: (index: number) => void; onDuplicate: (index: number) => void; onAdd: () => void; onReset: () => void;
 }) {
   return <fieldset disabled={busy} className="bento-card desk-material-grid min-w-0 overflow-hidden">
     <div className="flex flex-col justify-between gap-3 border-b border-slate-200 bg-slate-50/70 p-5 sm:flex-row sm:items-center"><div><h3 className="text-base font-bold text-slate-900">Items</h3><p className="text-xs text-slate-500">Quantities and totals update automatically when you change a value.</p></div>{editable && <div className="flex items-center gap-2"><button type="button" className="quote-button-secondary text-xs" onClick={onReset}><RotateCcw size={14} /> Reset Items</button><button type="button" className="quote-button-primary text-xs" disabled={items.length >= 100} onClick={onAdd}><Plus size={14} /> Add Row</button></div>}</div>
@@ -24,7 +24,7 @@ export default function SkylineMaterialGrid({ items, calculation, editable, busy
         <td data-label="Unit"><input className="quote-input" aria-label={`UOM, material ${index + 1}`} maxLength={30} required disabled={!editable} value={item.unit} onChange={event => onUpdate(index, { unit: event.target.value })} /></td>
         <td data-label="Price (AED)"><input className="quote-input" aria-label={`Price, material ${index + 1}`} type="number" min="0" step="any" disabled={!editable} value={item.sellingPrice === null ? '' : (item.sellingPrice ?? Number((item.cost * (1 + item.markupPercent / 100)).toFixed(8)))} onChange={event => onUpdate(index, item.sellingPrice !== undefined ? { sellingPrice: event.target.value === '' ? null : Number(event.target.value) } : { cost: Number(event.target.value) / (1 + item.markupPercent / 100) })} /></td>
         <td data-label="Total (AED)" className="text-right font-semibold tabular-nums">{calculated && item.sellingPrice !== null ? money(calculated.total) : '—'}</td>
-        <td>{editable && <button type="button" className="material-delete-button" aria-label={`Remove material ${index + 1}`} disabled={items.length === 1 || (item.id === 'row-21' && items.some(row => row.quantityKind === 'hammer'))} title={item.id === 'row-21' ? 'Hammer screws depend on this wall-angle row.' : 'Remove item'} onClick={() => onRemove(index)}><Trash2 size={15} /></button>}</td>
+        <td>{editable && <><button type="button" className="quote-text-button" aria-label={`Duplicate material ${index + 1}`} disabled={items.length >= 100} onClick={() => onDuplicate(index)}>Duplicate</button><button type="button" className="material-delete-button" aria-label={`Remove material ${index + 1}`} disabled={items.length === 1 || (item.id === 'row-21' && items.some(row => row.quantityKind === 'hammer'))} title={item.id === 'row-21' ? 'Hammer screws depend on this wall-angle row.' : 'Remove item'} onClick={() => onRemove(index)}><Trash2 size={15} /></button></>}</td>
       </tr>;
     })}</tbody><tfoot><tr><td colSpan={5} className="text-right font-semibold">Total · excluding VAT</td><td className="text-right font-semibold">{calculation && items.every(item => item.sellingPrice !== null) ? money(calculation.total) : '—'}</td><td /></tr></tfoot></table></div>
   </fieldset>;

@@ -17,7 +17,8 @@ export default async function NewSkylineQuote({ searchParams }: { searchParams: 
     const date = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
     return <SkylineQuoteEditor key={`copy-${source.id}`} initial={{...quote,quoteNumber:'Assigned on save',revision:'0',date,status:'DRAFT'}} />;
   }
-  const initial = defaultSkylineQuote(system === 'SKY-MRH2-045' || system === 'SKY-TILE-PRODUCT' ? system : 'SKY-RGLW-045');
+  const initial = defaultSkylineQuote(system === 'SKY-MRH2-045' || system === 'SKY-RGLW-045' ? system : 'SKY-TILE-PRODUCT');
+  if (!system) initial.items = [{...initial.items[0],productName:'',quantityKind:'manual',manualQuantity:1,unit:'PCS',calculationUnit:'PCS',sellingPrice:null}];
   initial.quoteNumber = 'Assigned on save';
   initial.salesman = user.name;
   return <SkylineQuoteEditor initial={initial} />;
