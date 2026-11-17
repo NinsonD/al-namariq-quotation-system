@@ -88,7 +88,7 @@ export function skylineDocument(data: SkylineQuote) {
     { label: 'ACOUSTIC STC', value: data.acousticRating },
     { label: 'FIRE RATING', value: data.fireRating },
   ] };
-  if (data.systemCode === 'SKY-TILE-PRODUCT') { meta.details = []; meta.technicalDetails = []; meta.projectDetails = [...(data.supplier.trim() && data.supplier.trim().toUpperCase() !== 'SKYLINE' ? [{ label: 'SUPPLIER', value: data.supplier }] : []), ...(data.brandName?.trim() ? [{ label: 'BRAND', value: data.brandName }] : [])]; meta.terms = [...(data.paymentTerms.trim() ? [`Payment terms: ${data.paymentTerms}`] : []), 'VAT is calculated as shown in the quotation totals.']; }
+  if (data.systemCode === 'SKY-TILE-PRODUCT') { meta.details = []; meta.technicalDetails = []; meta.projectDetails = [...(data.supplier.trim() ? [{ label: 'SUPPLIER', value: data.supplier }] : []), ...(data.brandName?.trim() ? [{ label: 'BRAND', value: data.brandName }] : [])]; meta.terms = [...(data.paymentTerms.trim() ? [`Payment terms: ${data.paymentTerms}`] : []), 'VAT is calculated as shown in the quotation totals.']; }
   const system: KnaufSystemDefinition = { code: data.systemCode, name: template.name, category: 'CEILING', supportsDeflection: false, baseMaterials: [] };
   const calc: CalculationResult = { scaleM2: data.area, baseItems: result.items.map(item => ({
     productName: `${item.productName}${item.remarks ? ` (${item.remarks})` : ''}`, factorPerM2: item.quantity / data.area, factorOverridden: true,

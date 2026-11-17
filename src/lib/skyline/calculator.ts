@@ -45,7 +45,7 @@ export function defaultSkylineQuote(code: SkylineQuote['systemCode'] = 'SKY-RGLW
     hangerCentres: 0.9, mainCentres: 0.9, furringCentres: 0.6, screwCentres: 0.6,
     items: template.items.map(item => ({ ...item, quantityKind: item.quantityKind as SkylineItem['quantityKind'] })),
     showSystemOnQuote: code !== 'SKY-TILE-PRODUCT', companyName:'', contactPerson:'', contactPhone:'', contactEmail:'', introduction:'', delivery:'', validityTerms:'', stockNote:'', packagingTerms:'', roundTotal:false, vatPercent: 5, quoteNumber: '', projectName: '', clientName: '', projectCode: '', revision: '0',
-    supplier: code === 'SKY-TILE-PRODUCT' ? '' : 'SKYLINE', brandName: '', date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
+    supplier: '', brandName: '', date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
     validityDays: 15, salesman: '', paymentTerms: '', acousticRating: 'NR', fireRating: 'NR', status: 'DRAFT',
   };
 }
