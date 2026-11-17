@@ -27,7 +27,7 @@ export async function skylineFormattedPdf(input:SkylineQuote){
  const text=(s:string,x:number,top:number,size=8,strong=false,color=ink)=>page.drawText(clean(s),{x,y:top,size,font:strong?bold:font,color});
  function next(){page=doc.addPage([W,H]);y=H-36;text('AL NAMARIQ | QUOTATION',M,y,9,true,blue);text(q.quoteNumber,M,y-14,8);y-=34;}
  function space(height:number){if(y-height<52)next();}
- const dims=logo.scaleToFit(112,48);page.drawImage(logo,{x:M,y:y-dims.height,width:dims.width,height:dims.height});text('AL NAMARIQ BUILDING MATERIAL TRADING CO. LTD',M+130,y-10,10,true,blue);text('Building Materials',M+130,y-24,8,true);text('Tel: +971 6 5328033 | P.O. Box 25569, Sharjah, UAE',M+130,y-36,7,false,grey);text('info@namariqgroup.com | www.namariqgroup.com',M+130,y-47,7,false,grey);y-=68;
+ const dims=logo.scaleToFit(112,48);page.drawImage(logo,{x:M,y:y-dims.height,width:dims.width,height:dims.height});text('AL NAMARIQ BUILDING MATERIAL TRADING CO. LTD',M+130,y-10,10,true,blue);text('Building Materials',M+130,y-24,8,true);text('Tel: +971 6 5328033 | P.O. Box 25569, Sharjah, UAE',M+130,y-36,7,false,grey);text('info@namariqgroup.com | namariqgroup.com',M+130,y-47,7,false,grey);y-=68;
  text(q.clientName?'QUOTATION':'PROJECT QUOTATION',M,y,14,true,blue);text(q.quoteNumber,W-M-bold.widthOfTextAtSize(q.quoteNumber,9),y,9,true,orange);y-=15;page.drawLine({start:{x:M,y},end:{x:W-M,y},color:blue,thickness:1.4});y-=13;
  const left=285,right=C-left-10;
  const leftFields=[['Customer:',q.clientName],['Address:',q.customerAddress],['Project:',q.projectName],['Company:',q.companyName],['Attention:',q.contactPerson]].filter(([,value])=>value.trim());
