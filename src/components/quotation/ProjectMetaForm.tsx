@@ -3,6 +3,7 @@
 import React from 'react';
 import { QuoteMetaData, QuoteStatus } from '@/lib/engine/types';
 import { Building, User, FileText, Hash, Calendar, Maximize2 } from 'lucide-react';
+import SalespersonInput from './SalespersonInput';
 
 interface ProjectMetaFormProps {
   meta: QuoteMetaData;
@@ -108,11 +109,9 @@ export default function ProjectMetaForm({
             <User className="w-3.5 h-3.5 text-slate-400" />
             Salesman
           </label>
-          <input
-            type="text"
+          <SalespersonInput
             value={meta.salesman}
-            onChange={(e) => onChangeMeta({ salesman: e.target.value })}
-            placeholder="e.g. Name / Vishnu"
+            onChange={(value) => onChangeMeta({ salesman: value })}
             className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#00488e] focus:border-transparent bg-slate-50/50 font-medium"
           />
         </div>
