@@ -16,6 +16,7 @@ import ExportChecklist from '@/components/quotation/ExportChecklist';
 import { browserDraftKey, parseBrowserDraft, duplicateQuotation } from '@/lib/quotation/drafts';
 import { getTechnicalInputs } from '@/lib/engine/reference';
 import { AL_NAMARIQ_TERMS, generateAlNamariqExcel } from '@/lib/exporters/excel-generator';
+import { quotationFilename } from '@/lib/exporters/filename';
 
 const systems = systemsData as KnaufSystemDefinition[];
 const categories: Record<SystemCategory, string> = { CEILING: 'Ceilings', PARTITION: 'Partitions', SHAFT_WALL: 'Shaft walls', WALL_LINING: 'Wall linings' };
@@ -135,9 +136,9 @@ function NewQuoteContent() {
     const items = section === 'base' ? calculation.baseItems : editableDeflection;
     setCustomItems(previous => ({ ...previous, [section]: items.filter((_, itemIndex) => itemIndex !== index) }));
   };
-  const download = (blob: Blob, extension: string) => {
+  const download = (blob: Blob, extension: 'pdf' | 'xlsx') => {
     const url = URL.createObjectURL(blob); const anchor = document.createElement('a');
-    anchor.href = url; anchor.download = `${meta.quoteNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.${extension}`; anchor.click();
+    anchor.href = url; anchor.download = quotationFilename(documentMeta, extension); anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   async function perform(action: 'save' | 'pdf' | 'excel') {
