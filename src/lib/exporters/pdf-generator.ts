@@ -669,9 +669,8 @@ export async function generateAlNamariqPDF(
 
   // 5. OFFICIAL TERMS & CONDITIONS BOX
   const termLines = (meta.terms || AL_NAMARIQ_TERMS).flatMap(term => wrapText(term, fontRegular, 6.2, CONTENT_WIDTH - 16));
-  const sigColW = (CONTENT_WIDTH - 20) / 3;
-  const preparedLines = wrapText(meta.salesman || 'Technical Sales Engineer', fontBold, 6.8, sigColW);
-  const signatureHeight = 54 + (preparedLines.length - 1) * 9;
+  const sigColW = (CONTENT_WIDTH - 20) / 2;
+  const signatureHeight = 54;
   const bottomBlockHeight = 22 + termLines.length * 10 + 12 + signatureHeight;
   // Anchor short quotations above the footer; long quotations retain normal pagination.
   if (y - bottomBlockHeight >= 60) y = Math.min(y, 72 + bottomBlockHeight);
@@ -684,25 +683,18 @@ export async function generateAlNamariqPDF(
     y -= 10;
   }
   y -= 12;
-  // 6. TRIPLE SIGNATURE & STAMP BLOCK
+  // 6. SIGNATURE & STAMP BLOCK
   ensureSpace(signatureHeight, false);
 
-  // Prepared by
-  const sig1X = MARGIN_X;
-  page.drawText('PREPARED BY:', { x: sig1X, y: y - 8, size: 6.8, font: fontBold, color: COLOR_BLUE });
-  page.drawLine({ start: { x: sig1X, y: y - 32 }, end: { x: sig1X + sigColW, y: y - 32 }, thickness: 0.6, color: COLOR_BORDER });
-  preparedLines.forEach((line, index) => page.drawText(line, { x: sig1X, y: y - 41 - index * 9, size: 6.8, font: fontBold, color: COLOR_TEXT_DARK }));
-  page.drawText('Al Namariq Estimating Dept.', { x: sig1X, y: y - 49 - (preparedLines.length - 1) * 9, size: 5.8, font: fontRegular, color: COLOR_TEXT_MUTED });
-
   // Authorized by
-  const sig2X = MARGIN_X + sigColW + 10;
+  const sig2X = MARGIN_X;
   page.drawText('AUTHORIZED BY:', { x: sig2X, y: y - 8, size: 6.8, font: fontBold, color: COLOR_BLUE });
   page.drawLine({ start: { x: sig2X, y: y - 32 }, end: { x: sig2X + sigColW, y: y - 32 }, thickness: 0.6, color: COLOR_BORDER });
   page.drawText('Commercial Directorate', { x: sig2X, y: y - 41, size: 6.8, font: fontBold, color: COLOR_TEXT_DARK });
   page.drawText('Al Namariq Sharjah Branch', { x: sig2X, y: y - 49, size: 5.8, font: fontRegular, color: COLOR_TEXT_MUTED });
 
   // Customer Acceptance
-  const sig3X = MARGIN_X + (sigColW + 10) * 2;
+  const sig3X = MARGIN_X + sigColW + 20;
   page.drawText('CUSTOMER ACCEPTANCE:', { x: sig3X, y: y - 8, size: 6.8, font: fontBold, color: COLOR_TEXT_DARK });
   page.drawLine({ start: { x: sig3X, y: y - 32 }, end: { x: sig3X + sigColW, y: y - 32 }, thickness: 0.6, color: COLOR_BORDER });
   page.drawText('Authorized Signatory & Stamp', { x: sig3X, y: y - 41, size: 6.8, font: fontBold, color: COLOR_TEXT_DARK });

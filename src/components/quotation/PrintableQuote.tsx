@@ -244,17 +244,7 @@ export default function PrintableQuote({
       </div>
 
       {/* 5. Dual Signatures & Acceptance Block */}
-      <div className="grid grid-cols-3 gap-6 pt-3 border-t-2 border-slate-300 text-xs break-inside-avoid">
-        {/* Prepared by */}
-        <div>
-          <div className="text-[10.5px] font-bold text-[#00488e] uppercase tracking-wider mb-6">
-            Prepared By:
-          </div>
-          <div className="border-t border-slate-400 pt-1.5">
-            <div className="font-bold text-slate-900">{meta.salesman || 'Technical Sales Engineer'}</div>
-            <div className="text-[9.5px] text-slate-500">Al Namariq Estimating Dept.</div>
-          </div>
-        </div>
+      <div className="grid grid-cols-2 gap-6 pt-3 border-t-2 border-slate-300 text-xs break-inside-avoid">
 
         {/* Authorized by */}
         <div>
