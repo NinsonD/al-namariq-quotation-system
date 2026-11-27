@@ -305,7 +305,7 @@ export async function generateAlNamariqExcel(
 
   ws.eachRow(row => { row.eachCell(cell => { cell.alignment = { ...cell.alignment, wrapText: true, vertical: 'middle' }; }); if (row.number >= 13 && row.height === undefined) row.height = 38; });
   ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '13:13', printArea: `A1:J${currentRow}` };
-  ws.headerFooter.oddFooter = '&LAl Namariq&CThis is a software-generated quotation.&R&P / &N';
+  ws.headerFooter.oddFooter = '&LAl Namariq&CThis is a system-generated quotation.&R&P / &N';
   const buffer = await wb.xlsx.writeBuffer();
   return Buffer.from(buffer);
 }

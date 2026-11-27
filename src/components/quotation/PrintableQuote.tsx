@@ -268,7 +268,7 @@ export default function PrintableQuote({
           </div>
         </div>
       </div>
-      <p className="mt-4 text-center text-[9px] text-slate-500">This is a software-generated quotation.</p>
+      <p className="mt-4 text-center text-[9px] text-slate-500">This is a system-generated quotation.</p>
     </div>
   );
 }

@@ -717,7 +717,7 @@ export async function generateAlNamariqPDF(
       color: COLOR_TEXT_MUTED,
     });
     const pageNumText = `Page ${idx + 1} of ${totalPages}`;
-    const generatedNote = 'This is a software-generated quotation.';
+    const generatedNote = 'This is a system-generated quotation.';
     p.drawText(generatedNote, { x: (PAGE_WIDTH - fontRegular.widthOfTextAtSize(generatedNote, 5.5)) / 2, y: 6, size: 5.5, font: fontRegular, color: COLOR_TEXT_MUTED });
     p.drawText(pageNumText, {
       x: PAGE_WIDTH - MARGIN_X - fontRegular.widthOfTextAtSize(pageNumText, 5.8),
