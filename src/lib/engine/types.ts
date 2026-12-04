@@ -58,6 +58,7 @@ export interface QuoteMetaData {
   projectName: string;
   clientName: string;
   salesman: string;
+  authorizedBy?: string;
   date: string;
   status?: QuoteStatus;
 }

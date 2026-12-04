@@ -20,7 +20,7 @@ export async function createSkylineRevision(tx: Prisma.TransactionClient, id: st
  const sequence=await tx.quotationSequence.update({where:{scope},data:{lastNumber:{increment:1}}});
  if(sequence.lastNumber>9999)throw new Error('Revision limit reached.');
  const quoteNumber=`${root}-R${String(sequence.lastNumber).padStart(2,'0')}`;
- const data=skylineQuoteSchema.parse({...JSON.parse(source.payload),quoteNumber,status:'DRAFT',revision:String(sequence.lastNumber),date:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())});
+ const data=skylineQuoteSchema.parse({...JSON.parse(source.payload),quoteNumber,status:'DRAFT',authorizedBy:'',revision:String(sequence.lastNumber),date:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())});
  const created=await tx.skylineQuotation.create({data:{quoteNumber,projectName:source.projectName,clientName:source.clientName,systemCode:source.systemCode,status:'DRAFT',payload:JSON.stringify(data),totalAed:source.totalAed,ratePerM2:source.ratePerM2,userId:actor.id}});
  await recordQuotation(tx,{brand:'SKY',sourceId:created.id,reference:quoteNumber,projectName:created.projectName,clientName:created.clientName,salesperson:data.salesman,systemCode:created.systemCode,status:'DRAFT',area:data.area,totalAed:created.totalAed,quotedAt:created.createdAt},actor,'REVISION_CREATED',quoteNumber);
  return created;

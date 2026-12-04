@@ -670,7 +670,8 @@ export async function generateAlNamariqPDF(
   // 5. OFFICIAL TERMS & CONDITIONS BOX
   const termLines = (meta.terms || AL_NAMARIQ_TERMS).flatMap(term => wrapText(term, fontRegular, 6.2, CONTENT_WIDTH - 16));
   const sigColW = (CONTENT_WIDTH - 20) / 2;
-  const signatureHeight = 54;
+  const authorizedLines = meta.authorizedBy?.trim() ? wrapText(meta.authorizedBy.trim(), fontBold, 6.8, sigColW) : [];
+  const signatureHeight = 54 + Math.max(0, authorizedLines.length - 1) * 9;
   const bottomBlockHeight = 22 + termLines.length * 10 + 12 + signatureHeight;
   // Anchor short quotations above the footer; long quotations retain normal pagination.
   if (y - bottomBlockHeight >= 60) y = Math.min(y, 72 + bottomBlockHeight);
@@ -690,8 +691,8 @@ export async function generateAlNamariqPDF(
   const sig2X = MARGIN_X;
   page.drawText('AUTHORIZED BY:', { x: sig2X, y: y - 8, size: 6.8, font: fontBold, color: COLOR_BLUE });
   page.drawLine({ start: { x: sig2X, y: y - 32 }, end: { x: sig2X + sigColW, y: y - 32 }, thickness: 0.6, color: COLOR_BORDER });
-  page.drawText('Commercial Directorate', { x: sig2X, y: y - 41, size: 6.8, font: fontBold, color: COLOR_TEXT_DARK });
-  page.drawText('Al Namariq Sharjah Branch', { x: sig2X, y: y - 49, size: 5.8, font: fontRegular, color: COLOR_TEXT_MUTED });
+  authorizedLines.forEach((line, index) => page.drawText(line, { x: sig2X, y: y - 41 - index * 9, size: 6.8, font: fontBold, color: COLOR_TEXT_DARK }));
+  page.drawText('Al Namariq Sharjah Branch', { x: sig2X, y: y - 49 - Math.max(0, authorizedLines.length - 1) * 9, size: 5.8, font: fontRegular, color: COLOR_TEXT_MUTED });
 
   // Customer Acceptance
   const sig3X = MARGIN_X + sigColW + 20;

@@ -92,6 +92,7 @@ export default function DedicatedQuotePrintPage() {
     projectName: quote.projectName,
     clientName: quote.clientName,
     salesman: quote.salesman,
+    authorizedBy: quote.authorizedBy || '',
     date: new Date(quote.createdAt).toLocaleDateString('en-GB'),
     status: quote.status,
   };

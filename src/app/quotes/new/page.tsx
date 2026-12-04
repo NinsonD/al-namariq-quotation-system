@@ -34,7 +34,7 @@ function NewQuoteContent() {
   const [prices, setPrices] = useState<Record<string, number>>(defaultPrices);
   const [technicalParameters, setTechnicalParameters] = useState<Record<string, number>>({});
   const [customItems, setCustomItems] = useState<{ base?: CalculatedItem[]; deflection?: CalculatedItem[] }>({});
-  const [meta, setMeta] = useState<QuoteMetaData>({ quoteNumber: '', projectName: '', clientName: '', salesman: '', date: '', status: 'DRAFT' });
+  const [meta, setMeta] = useState<QuoteMetaData>({ quoteNumber: '', projectName: '', clientName: '', salesman: '', authorizedBy: '', date: '', status: 'DRAFT' });
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [preview, setPreview] = useState(false);
   const [itemsOpen, setItemsOpen] = useState(true);
@@ -191,6 +191,7 @@ function NewQuoteContent() {
           <details className="quote-panel desk-form-details group"><summary className="flex cursor-pointer list-none items-center justify-between p-5 text-sm font-medium">Additional Details <ChevronDown size={16} className="transition-transform group-open:rotate-180" /></summary><div className="grid gap-4 border-t border-slate-100 p-5 sm:grid-cols-2">
             <div><label htmlFor="quote-reference" className="quote-label">Quotation ID</label><input id="quote-reference" className="quote-input" readOnly value={meta.quoteNumber} onChange={event => setMeta(previous => ({ ...previous, quoteNumber: event.target.value }))} /></div>
             <div><label htmlFor="salesperson" className="quote-label">Sales Person</label><input id="salesperson" className="quote-input" value={meta.salesman} placeholder={user?.name || 'Sales team'} onChange={event => setMeta(previous => ({ ...previous, salesman: event.target.value }))} /></div>
+            <div><label htmlFor="authorized-by" className="quote-label">Authorized by (optional)</label><input id="authorized-by" className="quote-input" maxLength={150} value={meta.authorizedBy || ''} onChange={event => setMeta(previous => ({ ...previous, authorizedBy: event.target.value }))} /></div>
             <div><label htmlFor="quote-status" className="quote-label">Status</label><select id="quote-status" className="quote-input" value={meta.status} onChange={event => setMeta(previous => ({ ...previous, status: event.target.value as QuoteStatus }))}>{['DRAFT', 'ISSUED', 'APPROVED', 'REVISED', 'CANCELLED'].map(status => <option value={status} key={status}>{status.charAt(0) + status.slice(1).toLowerCase()}</option>)}</select></div>
           </div></details>
           <SystemIllustration code={system.code} includeDeflection={includeDeflection} />

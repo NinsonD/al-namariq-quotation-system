@@ -46,6 +46,7 @@ model Quotation {
   projectName         String
   clientName          String
   salesman            String          @default("Ram")
+  authorizedBy        String?
   scaleM2             Float
   systemId            String
   system              KnaufSystem     @relation(fields: [systemId], references: [id])

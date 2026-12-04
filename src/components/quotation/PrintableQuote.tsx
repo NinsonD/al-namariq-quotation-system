@@ -252,7 +252,7 @@ export default function PrintableQuote({
             Authorized By:
           </div>
           <div className="border-t border-slate-400 pt-1.5">
-            <div className="font-bold text-slate-900">Commercial Directorate</div>
+            {meta.authorizedBy?.trim() && <div className="font-bold text-slate-900">{meta.authorizedBy.trim()}</div>}
             <div className="text-[9.5px] text-slate-500">Al Namariq Sharjah Branch</div>
           </div>
         </div>

@@ -300,7 +300,7 @@ export async function generateAlNamariqExcel(
 
   // Signatures block
   currentRow += 2;
-  ws.getCell(`F${currentRow}`).value = 'Authorized by: _____________________';
+  ws.getCell(`F${currentRow}`).value = `Authorized by: ${meta.authorizedBy?.trim() || '_____________________'}`;
   ws.getCell(`F${currentRow}`).font = { bold: true };
 
   ws.eachRow(row => { row.eachCell(cell => { cell.alignment = { ...cell.alignment, wrapText: true, vertical: 'middle' }; }); if (row.number >= 13 && row.height === undefined) row.height = 38; });

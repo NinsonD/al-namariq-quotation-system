@@ -17,7 +17,7 @@ async function main() {
  const adapted = skylineDocument(data); const expected = calculateSkyline(data);
  assert.equal(adapted.calc.grandTotalAed,expected.total);
  const fields = quotationDetails(adapted.meta, adapted.system, adapted.calc);
- assert.equal(fields.project.length,4);
+ assert.equal(fields.project.length,3);
  assert.equal(fields.technical.length,9);
  assert.equal([...fields.commercial,...fields.project].filter(field=>field.label==='STATUS').length,0);
  const pdf = await skylinePdf(data);const doc=await PDFDocument.load(pdf);assert.equal(doc.getPage(0).getWidth(),595.28);

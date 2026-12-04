@@ -7,7 +7,7 @@ import { calculateQuotation } from '@/lib/engine/calculator';
 import { itemSchema, parametersSchema } from '@/lib/engine/validation';
 import systems from '@/data/knauf-systems.json';
 import type { KnaufSystemDefinition } from '@/lib/engine/types';
-const schema=z.object({meta:z.object({quoteNumber:z.string().max(100),projectName:z.string().max(300),clientName:z.string().max(300),salesman:z.string().max(150),date:z.string().max(30)}),system:z.object({code:z.string()}),calculation:z.object({scaleM2:z.number().positive(),baseItems:z.array(itemSchema),deflectionItems:z.array(itemSchema),technicalParameters:parametersSchema.optional(),includeDeflection:z.boolean().optional()}),download:z.boolean().optional()});
+const schema=z.object({meta:z.object({quoteNumber:z.string().max(100),projectName:z.string().max(300),clientName:z.string().max(300),salesman:z.string().max(150),authorizedBy:z.string().max(150).optional(),date:z.string().max(30)}),system:z.object({code:z.string()}),calculation:z.object({scaleM2:z.number().positive(),baseItems:z.array(itemSchema),deflectionItems:z.array(itemSchema),technicalParameters:parametersSchema.optional(),includeDeflection:z.boolean().optional()}),download:z.boolean().optional()});
 export async function POST(req:NextRequest){
  const access = await requireApiUser(req); if (access instanceof NextResponse) return access;
  try{

@@ -21,7 +21,7 @@ export const skylineTermFields = [{key:'pricesTerms',label:'Prices'},{key:'deliv
 const skylineTermTitles = z.object({pricesTerms:z.string().trim().max(300).default('Prices'),delivery:z.string().trim().max(300).default('Delivery'),validityTerms:z.string().trim().max(300).default('Validity'),paymentTerms:z.string().trim().max(300).default('Payment'),stockNote:z.string().trim().max(300).default('Stock availability note'),packagingTerms:z.string().trim().max(300).default('Packaging and sizing')});
 export const skylineQuoteSchema = skylineInputSchema.extend({
   pricesTerms:z.string().trim().max(300).default(''),termTitles:skylineTermTitles.default(()=>skylineTermTitles.parse({})),
-  showSystemOnQuote: z.boolean().optional(),
+  showSystemOnQuote: z.boolean().optional(), authorizedBy: z.string().trim().max(150).default(''),
   customerAddress: z.string().trim().max(300).default(''), companyName: z.string().trim().max(300).default(''), contactPerson: z.string().trim().max(300).default(''), contactPhone: z.string().trim().max(300).default(''), contactEmail: z.string().trim().max(300).default(''), introduction: z.string().trim().max(300).default(''), delivery: z.string().trim().max(300).default(''), validityTerms: z.string().trim().max(300).default(''), stockNote: z.string().trim().max(300).default(''), packagingTerms: z.string().trim().max(300).default(''), roundTotal: z.boolean().default(false),
   vatPercent: z.number().finite().min(0).max(100).default(0),
   quoteNumber: z.string().trim().min(1).max(100), projectName: z.string().trim().max(300),
@@ -44,7 +44,7 @@ export function defaultSkylineQuote(code: SkylineQuote['systemCode'] = 'SKY-RGLW
     pricesTerms:'',termTitles:skylineTermTitles.parse({}),systemCode: code, area: template.defaultArea, width: 5, drop: 0.6,
     hangerCentres: 0.9, mainCentres: 0.9, furringCentres: 0.6, screwCentres: 0.6,
     items: template.items.map(item => ({ ...item, quantityKind: item.quantityKind as SkylineItem['quantityKind'] })),
-    showSystemOnQuote: code !== 'SKY-TILE-PRODUCT', customerAddress:'', companyName:'', contactPerson:'', contactPhone:'', contactEmail:'', introduction:'', delivery:'', validityTerms:'', stockNote:'', packagingTerms:'', roundTotal:false, vatPercent: 5, quoteNumber: '', projectName: '', clientName: '', projectCode: '', revision: '0',
+    showSystemOnQuote: code !== 'SKY-TILE-PRODUCT', authorizedBy:'', customerAddress:'', companyName:'', contactPerson:'', contactPhone:'', contactEmail:'', introduction:'', delivery:'', validityTerms:'', stockNote:'', packagingTerms:'', roundTotal:false, vatPercent: 5, quoteNumber: '', projectName: '', clientName: '', projectCode: '', revision: '0',
     supplier: '', brandName: '', date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
     validityDays: 15, salesman: '', paymentTerms: '', acousticRating: 'NR', fireRating: 'NR', status: 'DRAFT',
   };

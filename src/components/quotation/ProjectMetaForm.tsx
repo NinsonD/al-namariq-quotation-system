@@ -116,6 +116,8 @@ export default function ProjectMetaForm({
           />
         </div>
 
+        <div><label htmlFor="meta-authorized-by" className="block text-xs font-bold text-slate-700 mb-1.5">Authorized by (optional)</label><input id="meta-authorized-by" className="quote-input" maxLength={150} value={meta.authorizedBy || ''} onChange={event => onChangeMeta({authorizedBy:event.target.value})} /></div>
+
         {/* Date & Status */}
         <div className="grid grid-cols-2 gap-2">
           <div>
