@@ -1,5 +1,6 @@
 'use client';
 
+import { splitTerm } from '@/lib/quotation/term-layout';
 import React from 'react';
 import { quotationDetails, type DocumentField } from '@/lib/exporters/document-details';
 import { CalculationResult, QuoteMetaData, KnaufSystemDefinition } from '@/lib/engine/types';
@@ -236,11 +237,11 @@ export default function PrintableQuote({
         <div className="font-extrabold text-[#00488e] mb-1 uppercase tracking-wide">
           Official Al Namariq Commercial Terms & Conditions:
         </div>
-        <ol className="list-decimal list-inside space-y-0.5 text-slate-700 font-medium">
-          {(meta.terms || AL_NAMARIQ_TERMS).map((term, i) => (
-            <li key={i}>{term.replace(/^[0-9]+\)\s*/, '')}</li>
-          ))}
-        </ol>
+        <div className="space-y-0.5 text-slate-700 font-medium">
+          {(meta.terms || AL_NAMARIQ_TERMS).map((term, i) => { const parts=splitTerm(term,i); return (
+            <div key={i} className="grid grid-cols-[100px_1fr] gap-2"><span className="font-bold">{parts.label}</span><span>{parts.value}</span></div>
+          ); })}
+        </div>
       </div>
 
       {/* 5. Dual Signatures & Acceptance Block */}

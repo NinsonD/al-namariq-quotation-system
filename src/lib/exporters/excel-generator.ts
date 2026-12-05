@@ -1,3 +1,4 @@
+import { splitTerm } from '../quotation/term-layout';
 import ExcelJS from 'exceljs';
 import { addTechnicalCalculations } from './excel-technical';
 import { CalculationResult, QuoteMetaData, KnaufSystemDefinition } from '../engine/types';
@@ -289,12 +290,12 @@ export async function generateAlNamariqExcel(
   ws.getCell(`A${currentRow}`).font = { bold: true, color: { argb: 'FF00488E' } };
   currentRow++;
 
-  [...(meta.details || []), ...(meta.terms || AL_NAMARIQ_TERMS)].forEach((term) => {
-    ws.getCell(`A${currentRow}`).value = term;
-    ws.mergeCells(`A${currentRow}:J${currentRow}`);
-    ws.getCell(`A${currentRow}`).alignment = { wrapText: true, vertical: 'top' };
-    ws.getRow(currentRow).height = Math.max(28, Math.ceil(term.length / 150) * 14);
-    ws.getCell(`A${currentRow}`).font = { size: 9 };
+  [...(meta.details || []), ...(meta.terms || AL_NAMARIQ_TERMS)].forEach((term,index) => {
+    const parts=splitTerm(term,index);
+    ws.mergeCells(`A${currentRow}:B${currentRow}`); ws.getCell(`A${currentRow}`).value=parts.label; ws.getCell(`A${currentRow}`).font={size:9,bold:true};
+    ws.mergeCells(`C${currentRow}:J${currentRow}`); ws.getCell(`C${currentRow}`).value=parts.value; ws.getCell(`C${currentRow}`).font={size:9};
+    ws.getCell(`A${currentRow}`).alignment=ws.getCell(`C${currentRow}`).alignment={wrapText:true,vertical:'top'};
+    ws.getRow(currentRow).height=Math.max(28,Math.ceil(parts.value.length/110)*14,Math.ceil(parts.label.length/20)*14);
     currentRow++;
   });
 

@@ -1,3 +1,4 @@
+import { splitTerm } from '../quotation/term-layout';
 import { PDFDocument, rgb, StandardFonts, PDFPage, PDFFont, PDFImage } from 'pdf-lib';
 import { CalculationResult, QuoteMetaData, KnaufSystemDefinition } from '../engine/types';
 import { AL_NAMARIQ_TERMS } from './excel-generator';
@@ -668,7 +669,7 @@ export async function generateAlNamariqPDF(
   y -= rateRowH + 12;
 
   // 5. OFFICIAL TERMS & CONDITIONS BOX
-  const termLines = (meta.terms || AL_NAMARIQ_TERMS).flatMap(term => wrapText(term, fontRegular, 6.2, CONTENT_WIDTH - 16));
+  const termLines = (meta.terms || AL_NAMARIQ_TERMS).flatMap((term,index) => { const parts=splitTerm(term,index); const labels=wrapText(parts.label,fontBold,6.2,90); const values=wrapText(parts.value,fontRegular,6.2,CONTENT_WIDTH-110); return Array.from({length:Math.max(labels.length,values.length)},(_,i)=>({label:labels[i]||'',value:values[i]||''})); });
   const sigColW = (CONTENT_WIDTH - 20) / 2;
   const authorizedLines = meta.authorizedBy?.trim() ? wrapText(meta.authorizedBy.trim(), fontBold, 6.8, sigColW) : [];
   const signatureHeight = 54 + Math.max(0, authorizedLines.length - 1) * 9;
@@ -680,7 +681,8 @@ export async function generateAlNamariqPDF(
   y -= 22;
   for (const line of termLines) {
     ensureSpace(12, false);
-    page.drawText(line, { x: MARGIN_X + 8, y: y - 8, size: 6.2, font: fontRegular, color: COLOR_TEXT_MUTED });
+    if(line.label) page.drawText(line.label, { x: MARGIN_X + 8, y: y - 8, size: 6.2, font: fontBold, color: COLOR_TEXT_MUTED });
+    if(line.value) page.drawText(line.value, { x: MARGIN_X + 108, y: y - 8, size: 6.2, font: fontRegular, color: COLOR_TEXT_MUTED });
     y -= 10;
   }
   y -= 12;
