@@ -681,6 +681,8 @@ export async function generateAlNamariqPDF(
   y -= 22;
   for (const line of termLines) {
     ensureSpace(12, false);
+    page.drawRectangle({x:MARGIN_X,y:y-10,width:100,height:10,color:rgb(0.95,0.97,0.99),borderColor:COLOR_BORDER,borderWidth:0.4});
+    page.drawRectangle({x:MARGIN_X+100,y:y-10,width:CONTENT_WIDTH-100,height:10,borderColor:COLOR_BORDER,borderWidth:0.4});
     if(line.label) page.drawText(line.label, { x: MARGIN_X + 8, y: y - 8, size: 6.2, font: fontBold, color: COLOR_TEXT_MUTED });
     if(line.value) page.drawText(line.value, { x: MARGIN_X + 108, y: y - 8, size: 6.2, font: fontRegular, color: COLOR_TEXT_MUTED });
     y -= 10;
