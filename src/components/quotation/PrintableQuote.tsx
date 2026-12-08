@@ -239,7 +239,7 @@ export default function PrintableQuote({
         </div>
         <div className="space-y-0.5 text-slate-700 font-medium">
           {(meta.terms || AL_NAMARIQ_TERMS).map((term, i) => { const parts=splitTerm(term,i); return (
-            <div key={i} className="grid grid-cols-[100px_1fr] border border-slate-300"><span className="font-bold bg-slate-100 border-r border-slate-300 p-1">{parts.label}</span><span className="p-1">{parts.value}</span></div>
+            <div key={i} className="grid grid-cols-[100px_1fr] gap-2"><span className="font-bold">{parts.label}</span><span>{parts.value}</span></div>
           ); })}
         </div>
       </div>

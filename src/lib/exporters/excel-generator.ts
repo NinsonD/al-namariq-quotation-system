@@ -296,7 +296,6 @@ export async function generateAlNamariqExcel(
     ws.mergeCells(`C${currentRow}:J${currentRow}`); ws.getCell(`C${currentRow}`).value=parts.value; ws.getCell(`C${currentRow}`).font={size:9};
     ws.getCell(`A${currentRow}`).alignment=ws.getCell(`C${currentRow}`).alignment={wrapText:true,vertical:'top'};
     ws.getRow(currentRow).height=Math.max(28,Math.ceil(parts.value.length/110)*14,Math.ceil(parts.label.length/20)*14);
-    for(let col=1;col<=10;col++){const cell=ws.getRow(currentRow).getCell(col);cell.border={top:{style:'thin',color:{argb:'FFD0D8E0'}},bottom:{style:'thin',color:{argb:'FFD0D8E0'}},left:{style:'thin',color:{argb:'FFD0D8E0'}},right:{style:'thin',color:{argb:'FFD0D8E0'}}};if(col<=2)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F7FC'}};}
     currentRow++;
   });
 
