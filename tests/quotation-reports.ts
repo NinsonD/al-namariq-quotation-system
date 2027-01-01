@@ -11,6 +11,7 @@ assert.equal(reportFilters.safeParse({ page: 0 }).success, false);
 const filters = reportFilters.parse({ brand: 'SKY', status: 'APPROVED', from: '2026-10-21', to: '2026-10-21', salesperson: 'Ram' });
 const where = reportWhere(filters);
 assert.equal(where.brand, 'SKY'); assert.equal(where.deletedAt, null);
+assert.deepEqual(reportWhere(reportFilters.parse({family:'NBM-2027-0000001'})).AND,[{OR:[{reference:'NBM-2027-0000001'},{reference:{startsWith:'NBM-2027-0000001-R'}}]}]);
 assert.equal((where.quotedAt as { gte: Date }).gte.toISOString(), '2026-10-20T20:00:00.000Z');
 assert.equal((where.quotedAt as { lt: Date }).lt.toISOString(), '2026-10-21T20:00:00.000Z');
 assert.equal(safeCsv('=SUM(A1)'), '"\'=SUM(A1)"');

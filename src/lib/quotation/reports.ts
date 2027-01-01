@@ -11,7 +11,7 @@ export function ensureQuotationRegister() {
 
 const date = z.union([z.literal(''), z.iso.date()]).default('');
 export const reportFilters = z.object({
-  search: z.string().trim().max(300).default(''), brand: z.enum(['ALL', 'KNF', 'SKY', 'GYP', 'INS']).default('ALL'),
+  family: z.string().trim().max(100).default(''), search: z.string().trim().max(300).default(''), brand: z.enum(['ALL', 'KNF', 'SKY', 'GYP', 'INS']).default('ALL'),
   status: z.enum(['ALL', 'DRAFT', 'ISSUED', 'APPROVED', 'REVISED', 'CANCELLED']).default('ALL'),
   view: z.enum(['all', 'issued']).default('all'),
   from: date, to: date, salesperson: z.string().trim().max(150).default(''),
@@ -27,6 +27,7 @@ export function reportWhere(filters: ReportFilters): Prisma.QuotationRegisterWhe
   const end = filters.to ? new Date(new Date(`${filters.to}T00:00:00+04:00`).getTime() + 86400000) : undefined;
   return {
     ...(filters.deleted === 'no' ? { deletedAt: null } : {}),
+    ...(filters.family ? {AND:[{OR:[{reference:filters.family},{reference:{startsWith:`${filters.family}-R`}}]}]} : {}),
     ...(filters.brand !== 'ALL' ? { brand: filters.brand } : {}), ...(filters.view === 'issued' ? { status: 'ISSUED', deletedAt: null } : filters.status !== 'ALL' ? { status: filters.status } : {}),
     ...(start || end ? { quotedAt: { ...(start ? { gte: start } : {}), ...(end ? { lt: end } : {}) } } : {}),
     ...(filters.salesperson ? { salesperson: { contains: filters.salesperson } } : {}),

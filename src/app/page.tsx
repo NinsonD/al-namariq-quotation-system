@@ -20,6 +20,6 @@ export default async function Home() {
         <h2>{brand.name}</h2><p>{brand.detail}</p><span className={`brand-app-status ${brand.status === 'Ready to quote' ? 'is-ready' : ''}`}><span />{brand.status}</span>
       </Link>)}
     </div>
-    <div className="mt-8 flex justify-center"><Link href="/reports" className="quote-button-secondary">Quotation Register & Reports</Link></div><p className="launcher-footnote">Four divisions. One place for your quotations.</p>
+    <div className="mt-8 flex justify-center"><Link href="/reports" className="quote-button-secondary">Quotation Register & Reports</Link>{user.role==='ADMIN'&&<Link href="/directory" className="quote-button-secondary ml-3">Customers & Product Prices</Link>}</div><p className="launcher-footnote">Four divisions. One place for your quotations.</p>
   </section>;
 }

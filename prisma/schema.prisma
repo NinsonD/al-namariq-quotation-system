@@ -40,6 +40,34 @@ model MasterProductPrice {
   updatedAt        DateTime     @updatedAt
 }
 
+// These reusable records are separate from quotation snapshots.
+model CustomerDirectory {
+  id            String   @id @default(cuid())
+  name          String
+  address       String   @default("")
+  trn           String   @default("")
+  contactPerson String   @default("")
+  phone         String   @default("")
+  email         String   @default("")
+  active        Boolean  @default(true)
+  updatedAt     DateTime @updatedAt
+  @@index([name])
+}
+
+model QuotationProduct {
+  id            String   @id @default(cuid())
+  description   String
+  brand         String   @default("")
+  size          String   @default("")
+  unit          String
+  rate          Float
+  effectiveDate String
+  source        String   @default("")
+  active        Boolean  @default(true)
+  updatedAt     DateTime @updatedAt
+  @@index([description])
+}
+
 model Quotation {
   id                  String          @id @default(cuid())
   quoteNumber         String          @unique // e.g. "ANM-2026-001"
