@@ -13,6 +13,7 @@ const date = z.union([z.literal(''), z.iso.date()]).default('');
 export const reportFilters = z.object({
   search: z.string().trim().max(300).default(''), brand: z.enum(['ALL', 'KNF', 'SKY', 'GYP', 'INS']).default('ALL'),
   status: z.enum(['ALL', 'DRAFT', 'ISSUED', 'APPROVED', 'REVISED', 'CANCELLED']).default('ALL'),
+  view: z.enum(['all', 'issued']).default('all'),
   from: date, to: date, salesperson: z.string().trim().max(150).default(''),
   deleted: z.enum(['yes', 'no']).default('no'), page: z.coerce.number().int().min(1).max(1000000).default(1),
 }).refine(value => !value.from || !value.to || value.from <= value.to, 'The start date must be before the end date.');
@@ -26,18 +27,32 @@ export function reportWhere(filters: ReportFilters): Prisma.QuotationRegisterWhe
   const end = filters.to ? new Date(new Date(`${filters.to}T00:00:00+04:00`).getTime() + 86400000) : undefined;
   return {
     ...(filters.deleted === 'no' ? { deletedAt: null } : {}),
-    ...(filters.brand !== 'ALL' ? { brand: filters.brand } : {}), ...(filters.status !== 'ALL' ? { status: filters.status } : {}),
+    ...(filters.brand !== 'ALL' ? { brand: filters.brand } : {}), ...(filters.view === 'issued' ? { status: 'ISSUED', deletedAt: null } : filters.status !== 'ALL' ? { status: filters.status } : {}),
     ...(start || end ? { quotedAt: { ...(start ? { gte: start } : {}), ...(end ? { lt: end } : {}) } } : {}),
     ...(filters.salesperson ? { salesperson: { contains: filters.salesperson } } : {}),
     ...(filters.search ? { OR: ['serialNumber', 'reference', 'clientName', 'projectName', 'systemCode', 'salesperson'].map(key => ({ [key]: { contains: filters.search } })) } : {}),
   };
 }
 
+/** Select the latest currently issued revision within the requested report filters. */
+export function latestIssuedVersions<T extends {brand:string;reference:string;status:string;deletedAt:Date|null;quotedAt:Date}>(rows:T[]):T[] {
+  const selected = new Map<string,T>();
+  const revision=(reference:string)=>Number(reference.match(/-R(\d{2,4})$/)?.[1]||0);
+  for(const row of rows){
+    if(row.status!=='ISSUED'||row.deletedAt)continue;
+    const key=`${row.brand}:${row.reference.replace(/-R\d{2,4}$/,'')}`;
+    const prior=selected.get(key);
+    if(!prior||revision(row.reference)>revision(prior.reference)||(revision(row.reference)===revision(prior.reference)&&row.quotedAt>prior.quotedAt))selected.set(key,row);
+  }
+  return [...selected.values()].sort((a,b)=>b.quotedAt.getTime()-a.quotedAt.getTime());
+}
+
 export async function quotationReport(filters: ReportFilters) {
   await ensureQuotationRegister();
   const where = reportWhere(filters);
   // One consistent snapshot supplies the table and every summary, including filtered exports.
-  const records = await prisma.quotationRegister.findMany({ where, orderBy: [{ quotedAt: 'desc' }, { id: 'desc' }] });
+  const found = await prisma.quotationRegister.findMany({ where, orderBy: [{ quotedAt: 'desc' }, { id: 'desc' }] });
+  const records = filters.view === 'issued' ? latestIssuedVersions(found) : found;
   const active = records.filter(row => !row.deletedAt && row.status !== 'CANCELLED');
   const totalValue = active.reduce((sum, row) => sum + row.totalAed, 0);
   const approvedValue = active.filter(row => row.status === 'APPROVED').reduce((sum, row) => sum + row.totalAed, 0);

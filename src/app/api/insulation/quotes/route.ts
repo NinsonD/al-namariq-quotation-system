@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   try {
     const body=await req.json();
     if(!['DRAFT','ISSUED'].includes(body.status))return NextResponse.json({error:'Save as Draft or issue this version.'},{status:400});
-    const { record } = prepareInsulationQuote({ ...body, quoteNumber: 'Assigned on save',revisionNumber:0,revisionOf:'' }, user.role);
+    const { record } = prepareInsulationQuote({ ...body, roundTotal:false, quoteNumber: 'Assigned on save',revisionNumber:0,revisionOf:'' }, user.role);
     const quote = await quoteTransaction(async tx => {
       const serialNumber = await allocateSerial(tx, 'INS');
       const payload = { ...JSON.parse(record.payload), quoteNumber: serialNumber };
