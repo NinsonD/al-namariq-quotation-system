@@ -47,31 +47,33 @@ export async function allocateSerial(tx: Tx, brand: QuoteBrand, date = new Date(
   // References allocated before the 2027 transition retain the original scheme.
   if (year < 2027) return allocateLegacySerial(tx, brand, date);
   const scope = `QTN-${year}`;
-  const prefix = `ANM-QTN-${year}-`;
+  const prefix = `NBM-${year}-`;
+  const transitionalPrefix = `ANM-QTN-${year}-`;
   // Include all divisions and the register, including deleted rows and revisions,
   // so an already-used root cannot be reissued if a counter is restored.
   const [knauf, skyline, insulation, register] = await Promise.all([
-    tx.quotation.findMany({ where: { quoteNumber: { startsWith: prefix } }, select: { quoteNumber: true } }),
-    tx.skylineQuotation.findMany({ where: { quoteNumber: { startsWith: prefix } }, select: { quoteNumber: true } }),
-    tx.insulationQuotation.findMany({ where: { quoteNumber: { startsWith: prefix } }, select: { quoteNumber: true } }),
-    tx.quotationRegister.findMany({ where: { OR: [{ serialNumber: { startsWith: prefix } }, { reference: { startsWith: prefix } }] }, select: { serialNumber: true, reference: true } }),
+    tx.quotation.findMany({ where: { OR: [{quoteNumber:{startsWith:prefix}},{quoteNumber:{startsWith:transitionalPrefix}}] }, select: { quoteNumber: true } }),
+    tx.skylineQuotation.findMany({ where: { OR: [{quoteNumber:{startsWith:prefix}},{quoteNumber:{startsWith:transitionalPrefix}}] }, select: { quoteNumber: true } }),
+    tx.insulationQuotation.findMany({ where: { OR: [{quoteNumber:{startsWith:prefix}},{quoteNumber:{startsWith:transitionalPrefix}}] }, select: { quoteNumber: true } }),
+    tx.quotationRegister.findMany({ where: { OR: [prefix,transitionalPrefix].flatMap(value=>[{ serialNumber: { startsWith: value } }, { reference: { startsWith: value } }]) }, select: { serialNumber: true, reference: true } }),
   ]);
   const references = [...knauf.map(row => row.quoteNumber), ...skyline.map(row => row.quoteNumber), ...insulation.map(row => row.quoteNumber), ...register.flatMap(row => [row.serialNumber, row.reference])];
   const highWater = references.reduce((max, reference) => {
-    if (!reference.startsWith(prefix)) return max;
-    const match = reference.slice(prefix.length).match(/^(\d+)(?:-R\d{2,4})?$/);
+    const matchedPrefix=[prefix,transitionalPrefix].find(value=>reference.startsWith(value));
+    if (!matchedPrefix) return max;
+    const match = reference.slice(matchedPrefix.length).match(/^(\d+)(?:-R\d{2,4})?$/);
     return match ? Math.max(max, Number(match[1])) : max;
   }, 0);
   await tx.quotationSequence.upsert({ where: { scope }, create: { scope, lastNumber: highWater }, update: {} });
   await tx.quotationSequence.updateMany({ where: { scope, lastNumber: { lt: highWater } }, data: { lastNumber: highWater } });
   const counter = await tx.quotationSequence.update({ where: { scope }, data: { lastNumber: { increment: 1 } } });
-  return `${prefix}${String(counter.lastNumber).padStart(6, '0')}`;
+  return `${prefix}${String(counter.lastNumber).padStart(7, '0')}`;
 }
 
 export async function recordQuotation(tx: Tx, snapshot: RegisterSnapshot, actor: Actor, action: string, assignedSerial?: string) {
   let entry = await tx.quotationRegister.findUnique({ where: { brand_sourceId: { brand: snapshot.brand, sourceId: snapshot.sourceId } } });
   if (!entry) {
-    const canonical = new RegExp(`^ANM-(?:${snapshot.brand}|QTN)-\\d{4}-\\d{6,}(?:-R\\d{2,4})?$`).test(snapshot.reference);
+    const canonical = new RegExp(`^(?:ANM-(?:${snapshot.brand}|QTN)-\\d{4}-\\d{6,}|NBM-\\d{4}-\\d{7,})(?:-R\\d{2,4})?$`).test(snapshot.reference);
     // Importing older irregular references must not consume new quotation numbers.
     const serialNumber = assignedSerial || (canonical ? snapshot.reference : action === 'IMPORTED' ? await allocateLegacySerial(tx, snapshot.brand, snapshot.quotedAt) : await allocateSerial(tx, snapshot.brand, snapshot.quotedAt));
     entry = await tx.quotationRegister.create({ data: { ...snapshot, serialNumber } });
