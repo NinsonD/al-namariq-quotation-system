@@ -28,9 +28,9 @@ async function main() {
   const knaufResponses = await Promise.all(Array.from({ length: 3 }, () => request('/api/quotes', 'POST', { quoteNumber: 'FORGED', projectName: marker, clientName: marker, salesman: 'Report QA', systemCode: 'KW111', scaleM2: 100, includeDeflection: false, unitPrices, status: 'DRAFT' })));
   for (const res of knaufResponses) { const body = await res.json(); assert.equal(res.status, 201, JSON.stringify(body)); knauf.push(body.id); serials.push(body.quoteNumber); }
   assert.equal(new Set(serials).size, 7);
-  assert.ok(serials.every(serial => new RegExp(`^ANM-(KNF|SKY)-${serialYear()}-\\d{6}$`).test(serial)));
-  const skySuffixes = serials.filter(s => s.startsWith('ANM-SKY')).map(s => Number(s.split('-').at(-1))).sort((a, b) => a - b);
-  assert.deepEqual(skySuffixes, Array.from({ length: 4 }, (_, index) => skySuffixes[0] + index), 'Concurrent saves produce consecutive unique serials');
+  assert.ok(serials.every(serial => new RegExp(`^ANM-QTN-${serialYear()}-\\d{6}$`).test(serial)));
+  const suffixes = serials.map(s => Number(s.split('-').at(-1))).sort((a, b) => a - b);
+  assert.deepEqual(suffixes, Array.from({ length: 7 }, (_, index) => suffixes[0] + index), 'Concurrent saves across divisions produce consecutive unique serials');
   const first = skyline[0];
   assert.equal((await request(`/api/skyline/quotes/${first.id}`, 'PATCH', { ...first.data, quoteNumber: 'RENUMBER-ATTEMPT', date: '2027-01-01', status: 'APPROVED' })).status, 200);
   const reread = await (await request(`/api/skyline/quotes/${first.id}`)).json(); assert.equal(reread.data.quoteNumber, first.data.quoteNumber, 'Serial is immutable');
@@ -55,7 +55,7 @@ async function main() {
   const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(Buffer.from(await excel.arrayBuffer()) as unknown as Parameters<typeof workbook.xlsx.load>[0]);
   assert.equal(workbook.getWorksheet('Quotations')!.rowCount, 8); assert.equal(workbook.getWorksheet('Summary')!.getCell('B10').value, 7);
   const afterDelete = await request('/api/skyline/quotes', 'POST', skyBody); const afterBody = await afterDelete.json(); assert.equal(afterDelete.status, 201); assert.ok(!serials.includes(afterBody.quoteNumber), 'Deleted serial is never reused');
-  const nextYear = await quoteTransaction(tx => allocateSerial(tx, 'GYP', new Date('2027-01-01T00:00:00Z'))); assert.equal(nextYear, 'ANM-GYP-2027-000001');
+  const nextYear = await quoteTransaction(tx => allocateSerial(tx, 'GYP', new Date('2099-01-01T00:00:00Z'))); assert.equal(nextYear, 'ANM-QTN-2099-000001');
   const currentYear = await quoteTransaction(tx => allocateSerial(tx, 'GYP', new Date('2026-10-21T00:00:00Z'))); assert.equal(currentYear, 'ANM-GYP-2026-000001');
   console.log('Register HTTP tests passed: concurrent serials, rollback, immutable references, separate years/brands, history/deletion, filters, reconciled totals and complete CSV/Excel exports.');
 }
