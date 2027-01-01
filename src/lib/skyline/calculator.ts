@@ -92,7 +92,7 @@ export function validUntil(data: Pick<SkylineQuote, 'date' | 'validityDays'>) {
 export function validateSkylineQuote(value: unknown) {
   const data = skylineQuoteSchema.parse(value);
   const calculation = calculateSkyline(data);
-  if (['ISSUED', 'APPROVED'].includes(data.status) && calculation.items.some(item => item.quantity > 0 && item.unitPrice <= 0)) throw new Error('Enter a selling price for every material before issuing or approving.');
+  if (['ISSUED', 'APPROVED'].includes(data.status) && (data.items.some(item => item.sellingPrice === null) || calculation.items.some(item => item.quantity > 0 && item.unitPrice <= 0))) throw new Error('Enter a selling price for every material before issuing or approving.');
   return { data, calculation };
 }
 

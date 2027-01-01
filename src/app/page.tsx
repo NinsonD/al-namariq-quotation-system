@@ -13,7 +13,7 @@ export default async function Home() {
       {([
         { id: 'knauf', name: 'KNAUF', detail: 'Systems, material quantities & quotations', status: 'Ready to quote' },
         { id: 'gypsemna', name: 'GYPSEMNA', detail: 'Your Gypsemna quotation workspace', status: 'Resources pending' },
-        { id: 'skyline', name: 'SKYLINE', detail: 'Ceiling systems & mixed-product quotations', status: 'Ready to quote' },
+        { id: 'skyline', name: 'BUILDING MATERIALS', detail: 'General quotations & Skyline ceiling systems', status: 'Ready to quote' },
         { id: 'insulation', name: 'INSULATION', detail: 'Thermal & acoustic insulation quotations', status: 'Ready to quote' },
       ] as const).map(brand => <Link key={brand.id} href={`/${brand.id}`} className={`brand-app brand-app--${brand.id}`}>
         <div className="brand-app-icon"><BrandLogo brand={brand.id} /><span className="brand-app-open"><ArrowUpRight size={20} /></span></div>
