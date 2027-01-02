@@ -487,3 +487,16 @@ html { scrollbar-gutter: stable; }
 .skyline-editor aside { min-width: 0; align-self: start; }
 .skyline-editor .material-table-wrap { position: relative; }
 .skyline-editor .material-table tfoot td { padding-top: 16px; padding-bottom: 16px; }
+.skyline-editor .material-table-wrap { overflow-x: auto; }
+.skyline-editor .material-table th { white-space: nowrap; overflow-wrap: normal; }
+.skyline-editor .material-item-row td { vertical-align: top; }
+@container (min-width: 761px) {
+  .skyline-editor .material-table { min-width: 920px; }
+  .skyline-editor .material-table th:nth-child(1) { width: 58px; }
+  .skyline-editor .material-table th:nth-child(2) { width: auto; }
+  .skyline-editor .material-table th:nth-child(3) { width: 105px; }
+  .skyline-editor .material-table th:nth-child(4) { width: 132px; }
+  .skyline-editor .material-table th:nth-child(5) { width: 125px; }
+  .skyline-editor .material-table th:nth-child(6) { width: 130px; }
+  .skyline-editor .material-table th:nth-child(7) { width: 115px; }
+}
