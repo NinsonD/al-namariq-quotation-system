@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {hasPendingPrice,isRevision,listView} from '../src/lib/quotation/quote-list';
+assert.equal(listView('mine'),'mine');
+assert.equal(listView('unexpected'),'all');
+assert.equal(isRevision('NBM-2027-0000001-R01'),true);
+assert.equal(isRevision('NBM-2027-0000001'),false);
+assert.equal(isRevision('NBM-2027-0000001-R01-extra'),false);
+assert.equal(hasPendingPrice('insulation',JSON.stringify({items:[{rate:0,pricePending:true}]})),true);
+assert.equal(hasPendingPrice('insulation',JSON.stringify({items:[{rate:0,pricePending:false}]})),false);
+assert.equal(hasPendingPrice('skyline',JSON.stringify({items:[{sellingPrice:null}]})),true);
+assert.equal(hasPendingPrice('skyline',JSON.stringify({items:[{sellingPrice:0}]})),false);
+assert.equal(hasPendingPrice('skyline','invalid'),false);
+console.log('Draft list filters distinguish ownership views, revisions and explicit pending prices.');

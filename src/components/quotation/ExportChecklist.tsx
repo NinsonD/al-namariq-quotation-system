@@ -7,8 +7,8 @@ export default function ExportChecklist({ meta, area, items, problem, dirty = fa
   const checks = [
     { label: customerOrProject ? 'Customer or project details' : projectOptional ? 'Customer details' : 'Customer and project details', ok: customerOrProject ? Boolean(meta.clientName.trim() || meta.projectName.trim()) : Boolean(meta.clientName.trim() && (projectOptional || meta.projectName.trim())), target: saved ? 'saved-area' : 'project-name' },
     { label: 'Quotation reference', ok: Boolean(meta.quoteNumber.trim()), target: saved ? 'saved-area' : 'quote-reference' },
-    { label: 'Valid area and technical settings', ok: Number.isFinite(area) && area > 0 && !problem, target: saved ? 'saved-area' : 'project-area' },
-    { label: !items.length ? 'Add at least one material' : missing.length ? `Rates required for ${missing.length} items` : 'All material rates entered', ok: missing.length === 0 && items.length > 0, target: 'quotation-items' },
+    { label: 'Valid area and technical settings', ok: Number.isFinite(area) && area > 0, target: saved ? 'saved-area' : 'project-area' },
+    { label: !items.length && problem ? 'Complete the product details' : !items.length ? 'Add at least one material' : missing.length ? `Rates required for ${missing.length} items` : 'All material rates entered', ok: missing.length === 0 && items.length > 0, target: 'quotation-items' },
     ...(saved ? [{ label: 'Changes saved', ok: !dirty, target: 'saved-area' }] : []),
   ];
   function go(target: string) {
